@@ -1,0 +1,46 @@
+{
+    "name": "maintenanceflow",
+    "version": "1.0.0",
+    "private": true,
+    "description": "Equipment Maintenance Management System - Microservices Architecture",
+    "main": "index.js",
+    "workspaces": [
+        "api-gateway",
+        "user-service",
+        "device-service",
+        "maintenance-service",
+        "inventory-service",
+        "notification-service",
+        "ai-assistant-service",
+        "report-service"
+    ],
+    "scripts": {
+        "dev": "docker compose up -d && npm run status",
+        "dev:stop": "docker compose down",
+        "dev:logs": "docker compose logs -f",
+        "dev:logs:gateway": "docker compose logs -f api-gateway",
+        "dev:logs:user": "docker compose logs -f user-service",
+        "dev:logs:device": "docker compose logs -f device-service",
+        "dev:logs:maintenance": "docker compose logs -f maintenance-service",
+        "build": "docker compose build",
+        "build:no-cache": "docker compose build --no-cache",
+        "rebuild": "npm run dev:stop && npm run build && npm run dev",
+        "status": "docker compose ps",
+        "install:all": "npm install",
+        "install:gateway": "npm install --workspace api-gateway",
+        "install:user": "npm install --workspace user-service",
+        "install:device": "npm install --workspace device-service",
+        "install:maintenance": "npm install --workspace maintenance-service",
+        "install:inventory": "npm install --workspace inventory-service",
+        "install:notification": "npm install --workspace notification-service",
+        "install:ai": "npm install --workspace ai-assistant-service",
+        "install:report": "npm install --workspace report-service"
+    },
+    "keywords": [
+        "microservices",
+        "maintenance",
+        "equipment"
+    ],
+    "author": "MaintenanceFlow Team",
+    "license": "MIT"
+}

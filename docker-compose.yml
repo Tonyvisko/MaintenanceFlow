@@ -1,0 +1,269 @@
+services:
+  # PostgreSQL Database
+  postgres:
+    image: postgres:15-alpine
+    container_name: maintenance-flow-postgres
+    environment:
+      POSTGRES_USER: ${DB_USER:-maintenanceflow}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-maintenanceflow123}
+      POSTGRES_DB: ${DB_NAME:-maintenance_flow_db}
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U ${DB_USER:-maintenanceflow}']
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - maintenance-flow-network
+
+  # RabbitMQ Message Broker
+  rabbitmq:
+    image: rabbitmq:3.12-management-alpine
+    container_name: maintenance-flow-rabbitmq
+    environment:
+      RABBITMQ_DEFAULT_USER: ${RABBITMQ_USER:-guest}
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASSWORD:-guest}
+    ports:
+      - "5672:5672"
+      - "15672:15672"
+    volumes:
+      - rabbitmq_data:/var/lib/rabbitmq
+    healthcheck:
+      test: rabbitmq-diagnostics -q ping
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - maintenance-flow-network
+
+  # API Gateway
+  api-gateway:
+    build:
+      context: .
+      dockerfile: ./api-gateway/Dockerfile
+    container_name: maintenance-flow-gateway
+    ports:
+      - "3000:3000"
+    environment:
+      GATEWAY_PORT: 3000
+      JWT_SECRET: ${JWT_SECRET:-your_super_secret_key}
+      JWT_EXPIRY: ${JWT_EXPIRY:-7d}
+      USER_SERVICE_URL: http://user-service:3001
+      DEVICE_SERVICE_URL: http://device-service:3002
+      MAINTENANCE_SERVICE_URL: http://maintenance-service:3003
+      INVENTORY_SERVICE_URL: http://inventory-service:3004
+      NOTIFICATION_SERVICE_URL: http://notification-service:3005
+      AI_SERVICE_URL: http://ai-assistant-service:3006
+      REPORT_SERVICE_URL: http://report-service:3007
+    depends_on:
+      user-service:
+        condition: service_healthy
+      device-service:
+        condition: service_healthy
+      maintenance-service:
+        condition: service_healthy
+      inventory-service:
+        condition: service_healthy
+      notification-service:
+        condition: service_healthy
+      ai-assistant-service:
+        condition: service_healthy
+      report-service:
+        condition: service_healthy
+    healthcheck:
+      test: ['CMD', 'curl', '-f', 'http://localhost:3000/health']
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - maintenance-flow-network
+
+  # User Service
+  user-service:
+    build:
+      context: .
+      dockerfile: ./user-service/Dockerfile
+    container_name: maintenance-flow-user-service
+    ports:
+      - "3001:3001"
+    environment:
+      NODE_ENV: ${NODE_ENV:-development}
+      USER_SERVICE_PORT: 3001
+      DATABASE_URL: postgresql://${DB_USER:-admin}:${DB_PASSWORD:-admin123}@postgres:5432/${DB_NAME:-maintenance_flow_db}
+      JWT_SECRET: ${JWT_SECRET}
+      JWT_EXPIRY: ${JWT_EXPIRY:-7d}
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ['CMD', 'curl', '-f', 'http://localhost:3001/health']
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - maintenance-flow-network
+
+  # Device Service
+  device-service:
+    build:
+      context: .
+      dockerfile: ./device-service/Dockerfile
+    container_name: maintenance-flow-device-service
+    ports:
+      - "3002:3002"
+    environment:
+      NODE_ENV: ${NODE_ENV:-development}
+      DEVICE_SERVICE_PORT: 3002
+      JWT_SECRET: ${JWT_SECRET:-maintenanceflow_secret_2026}
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ['CMD', 'curl', '-f', 'http://localhost:3002/health']
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - maintenance-flow-network
+
+  # Maintenance Service
+  maintenance-service:
+    build:
+      context: .
+      dockerfile: ./maintenance-service/Dockerfile
+    container_name: maintenance-flow-maintenance-service
+    ports:
+      - "3003:3003"
+    environment:
+      NODE_ENV: ${NODE_ENV:-development}
+      MAINTENANCE_SERVICE_PORT: 3003
+      JWT_SECRET: ${JWT_SECRET:-maintenanceflow_secret_2026}
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ['CMD', 'curl', '-f', 'http://localhost:3003/health']
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - maintenance-flow-network
+
+  # Inventory Service
+  inventory-service:
+    build:
+      context: .
+      dockerfile: ./inventory-service/Dockerfile
+    container_name: maintenance-flow-inventory-service
+    ports:
+      - "3004:3004"
+    environment:
+      NODE_ENV: ${NODE_ENV:-development}
+      INVENTORY_SERVICE_PORT: 3004
+      JWT_SECRET: ${JWT_SECRET:-maintenanceflow_secret_2026}
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ['CMD', 'curl', '-f', 'http://localhost:3004/health']
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - maintenance-flow-network
+
+  # Notification Service
+  notification-service:
+    build:
+      context: .
+      dockerfile: ./notification-service/Dockerfile
+    container_name: maintenance-flow-notification-service
+    ports:
+      - "3005:3005"
+    environment:
+      NODE_ENV: ${NODE_ENV:-development}
+      NOTIFICATION_SERVICE_PORT: 3005
+      JWT_SECRET: ${JWT_SECRET:-maintenanceflow_secret_2026}
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+      SMTP_HOST: ${SMTP_HOST:-smtp.gmail.com}
+      SMTP_PORT: ${SMTP_PORT:-587}
+      SMTP_USER: ${SMTP_USER:-your_email@gmail.com}
+      SMTP_PASSWORD: ${SMTP_PASSWORD:-your_app_password}
+    depends_on:
+      postgres:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+    healthcheck:
+      test: ['CMD', 'curl', '-f', 'http://localhost:3005/health']
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - maintenance-flow-network
+
+  # AI Assistant Service
+  ai-assistant-service:
+    build:
+      context: .
+      dockerfile: ./ai-assistant-service/Dockerfile
+    container_name: maintenance-flow-ai-service
+    ports:
+      - "3006:3006"
+    environment:
+      NODE_ENV: ${NODE_ENV:-development}
+      AI_SERVICE_PORT: 3006
+      JWT_SECRET: ${JWT_SECRET:-maintenanceflow_secret_2026}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-dummy-key}
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ['CMD', 'curl', '-f', 'http://localhost:3006/health']
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - maintenance-flow-network
+
+  # Report Service
+  report-service:
+    build:
+      context: .
+      dockerfile: ./report-service/Dockerfile
+    container_name: maintenance-flow-report-service
+    ports:
+      - "3007:3007"
+    environment:
+      NODE_ENV: ${NODE_ENV:-development}
+      REPORT_SERVICE_PORT: 3007
+      JWT_SECRET: ${JWT_SECRET:-maintenanceflow_secret_2026}
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ['CMD', 'curl', '-f', 'http://localhost:3007/health']
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - maintenance-flow-network
+
+# Volumes
+volumes:
+  postgres_data:
+  rabbitmq_data:
+
+# Networks
+networks:
+  maintenance-flow-network:
+    driver: bridge
