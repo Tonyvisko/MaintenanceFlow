@@ -16,6 +16,11 @@ export interface IDevice {
     warrantyExpireDate?: Date;
     maintenanceHistory?: string[];
     notes?: string;
+    lifecycleStage?: 'ACTIVE' | 'MAINTENANCE' | 'REPAIR' | 'RETIRED';
+    lastMaintenanceDate?: Date | null;
+    nextMaintenanceDate?: Date | null;
+    retirementDate?: Date | null;
+    retirementReason?: string | null;
     createdAt: Date;
     updatedAt: Date;
 }
@@ -29,6 +34,11 @@ export interface IDeviceCreateRequest {
     model?: string;
     serialNumber?: string;
     configuration?: string;
+    location?: string;
+    manager?: string;
+    notes?: string;
+    purchaseDate?: Date;
+    warrantyExpireDate?: Date;
 }
 
 export interface IDeviceUpdateRequest {
@@ -37,4 +47,10 @@ export interface IDeviceUpdateRequest {
     location?: string;
     manager?: string;
     notes?: string;
+    currentUser?: string;
+    lifecycleStage?: 'ACTIVE' | 'MAINTENANCE' | 'REPAIR' | 'RETIRED';
+    lastMaintenanceDate?: Date | null;
+    nextMaintenanceDate?: Date | null;
+    retirementDate?: Date | null;
+    retirementReason?: string | null;
 }

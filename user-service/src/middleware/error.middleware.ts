@@ -2,6 +2,7 @@
 
 import { Request, Response, NextFunction } from 'express';
 import { ApiError, ErrorResponse } from '../utils/errors';
+import { handlePrismaError } from '../utils/prismaError';
 
 /**
  * Global error handler middleware
@@ -12,6 +13,9 @@ export const errorHandler = (err: any, req: Request, res: Response, next: NextFu
     if (err instanceof ApiError) {
         return res.status(err.statusCode).json(ErrorResponse(err.statusCode, err.code, err.message));
     }
+
+    // Prisma errors mapping (centralized)
+    if (handlePrismaError(err, res)) return;
 
     // Unexpected error
     res.status(500).json(ErrorResponse(500, 'INTERNAL_SERVER_ERROR', err.message || 'Internal server error'));

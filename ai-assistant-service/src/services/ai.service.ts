@@ -2,9 +2,7 @@
 
 import { IConsultation, IPrediction, ITroubleshootingGuide, IConsultRequest, IPredictRequest } from '../models/ai.model';
 import { ApiError } from '../utils/errors';
-
-const chatHistory = new Map<string, IConsultation[]>();
-const generateId = (): string => `consult_${Date.now()}`;
+import { AIRepository } from '../repositories/ai.repository';
 
 const troubleshootingGuides: Record<string, ITroubleshootingGuide> = {
     hardware: {
@@ -51,25 +49,8 @@ export class AIService {
             throw new ApiError(400, 'BAD_REQUEST', 'Device ID and issue required');
         }
 
-        const consultation: IConsultation = {
-            id: generateId(),
-            deviceId: req.deviceId,
-            issue: req.issue,
-            recommendation: `Based on the issue "${req.issue}", here are recommended steps:\n
-1. Diagnose the root cause\n
-2. Review maintenance history if available\n
-3. Apply appropriate fixes\n
-4. Test the solution\n
-5. Document the resolution\n\n
-Consider using Gemini AI for advanced recommendations.`,
-            timestamp: new Date(),
-        };
-
-        if (!chatHistory.has(userId)) {
-            chatHistory.set(userId, []);
-        }
-        chatHistory.get(userId)!.push(consultation);
-        return consultation;
+        const created = await AIRepository.createConsultation({ ...req, userId });
+        return created as unknown as IConsultation;
     }
 
     static getPrediction(req: IPredictRequest): IPrediction {
@@ -88,9 +69,9 @@ Consider using Gemini AI for advanced recommendations.`,
         return prediction;
     }
 
-    static getChatHistory(userId: string): { consultations: IConsultation[]; total: number } {
-        const consultations = chatHistory.get(userId) || [];
-        return { consultations, total: consultations.length };
+    static async getChatHistory(userId: string): Promise<{ consultations: IConsultation[]; total: number }> {
+        const consultations = await AIRepository.findByUser(userId);
+        return { consultations: consultations as unknown as IConsultation[], total: (consultations as any[]).length };
     }
 
     static getTroubleshootingGuide(issueType: string): ITroubleshootingGuide {

@@ -2,70 +2,52 @@
 
 import { INotification, INotificationCreateRequest } from '../models/notification.model';
 import { ApiError } from '../utils/errors';
-
-const userNotifications = new Map<string, INotification[]>();
-const generateId = (): string => `notif_${Date.now()}`;
+import { NotificationRepository } from '../repositories/notification.repository';
+import { EventConsumerService } from './eventConsumer.service';
+import { AppEvent, MaintenanceRequestCreatedEvent, MaintenanceRequestUpdatedEvent, MaintenanceRequestCompletedEvent } from '../../../shared/message-broker/events';
 
 export class NotificationService {
-    static createNotification(req: INotificationCreateRequest): INotification {
+    static async createNotification(req: INotificationCreateRequest): Promise<INotification> {
         if (!req.userId || !req.type || !req.title || !req.message) {
             throw new ApiError(400, 'BAD_REQUEST', 'Missing required fields');
         }
-
-        const notification: INotification = {
-            id: generateId(),
-            userId: req.userId,
-            type: req.type,
-            title: req.title,
-            message: req.message,
-            relatedId: req.relatedId,
-            isRead: false,
-            createdAt: new Date(),
-        };
-
-        if (!userNotifications.has(req.userId)) {
-            userNotifications.set(req.userId, []);
-        }
-        userNotifications.get(req.userId)!.push(notification);
-        return notification;
+        const created = await NotificationRepository.create(req);
+        return created as unknown as INotification;
     }
 
-    static getUserNotifications(userId: string): { notifications: INotification[]; unread: number } {
-        const notifications = userNotifications.get(userId) || [];
-        const unread = notifications.filter(n => !n.isRead).length;
-        return { notifications, unread };
+    static async getUserNotifications(userId: string): Promise<{ notifications: INotification[]; unread: number }> {
+        const notifications = await NotificationRepository.findByUser(userId);
+        const unread = (notifications as any[]).filter((n: any) => !n.isRead).length;
+        return { notifications: notifications as unknown as INotification[], unread };
     }
 
-    static markAsRead(userId: string, notificationId: string): INotification {
-        const notifications = userNotifications.get(userId) || [];
-        const notification = notifications.find(n => n.id === notificationId);
-        if (!notification) {
-            throw new ApiError(404, 'NOT_FOUND', 'Notification not found');
-        }
-        notification.isRead = true;
-        notification.readAt = new Date();
-        return notification;
+    static async markAsRead(userId: string, notificationId: string): Promise<INotification> {
+        const updated = await NotificationRepository.markAsRead(notificationId);
+        return updated as unknown as INotification;
     }
 
-    static markAllAsRead(userId: string): number {
-        const notifications = userNotifications.get(userId) || [];
-        let count = 0;
-        notifications.forEach(n => {
-            if (!n.isRead) {
-                n.isRead = true;
-                n.readAt = new Date();
-                count++;
-            }
-        });
+    static async markAllAsRead(userId: string): Promise<number> {
+        const count = await NotificationRepository.markAllAsRead(userId);
         return count;
     }
 
-    static deleteNotification(userId: string, notificationId: string): void {
-        const notifications = userNotifications.get(userId) || [];
-        const index = notifications.findIndex(n => n.id === notificationId);
-        if (index === -1) {
-            throw new ApiError(404, 'NOT_FOUND', 'Notification not found');
+    static async deleteNotification(userId: string, notificationId: string): Promise<void> {
+        await NotificationRepository.delete(notificationId);
+    }
+
+    static async consumeMaintenanceEvent(event: AppEvent): Promise<void> {
+        if (event.type === 'maintenance.request.created') {
+            await EventConsumerService.handleMaintenanceCreated(event as MaintenanceRequestCreatedEvent);
+            return;
         }
-        notifications.splice(index, 1);
+
+        if (event.type === 'maintenance.request.updated') {
+            await EventConsumerService.handleMaintenanceUpdated(event as MaintenanceRequestUpdatedEvent);
+            return;
+        }
+
+        if (event.type === 'maintenance.request.completed') {
+            await EventConsumerService.handleMaintenanceCompleted(event as MaintenanceRequestCompletedEvent);
+        }
     }
 }

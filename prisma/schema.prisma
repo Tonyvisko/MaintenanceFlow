@@ -1,0 +1,188 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum UserRole {
+  ADMIN
+  MANAGER
+  MAINTENANCE_STAFF
+  USER
+}
+
+enum UserStatus {
+  ACTIVE
+  INACTIVE
+  SUSPENDED
+  PENDING_ACTIVATION
+}
+
+enum DeviceStatus {
+  IN_USE
+  UNDER_MAINTENANCE
+  NEEDS_REPAIR
+  RETIRED
+}
+
+enum MaintenancePriority {
+  LOW
+  MEDIUM
+  HIGH
+  CRITICAL
+}
+
+enum MaintenanceStatus {
+  PENDING
+  APPROVED
+  IN_PROGRESS
+  COMPLETED
+  REJECTED
+  CANCELLED
+}
+
+enum NotificationType {
+  INFO
+  SUCCESS
+  WARNING
+  ERROR
+}
+
+enum InventoryUnit {
+  PIECE
+  BOX
+  SET
+  LITER
+  KG
+}
+
+model User {
+  id                       String         @id @default(uuid())
+  email                    String         @unique
+  username                 String         @unique
+  fullName                 String
+  password                 String
+  role                     UserRole       @default(USER)
+  permissions              String[]
+  status                   UserStatus     @default(PENDING_ACTIVATION)
+  department               String?
+  phone                    String?
+  avatar                   String?
+  activationToken          String?
+  activationTokenExpiresAt DateTime?
+  emailVerified            Boolean        @default(false)
+  createdAt                DateTime       @default(now())
+  updatedAt                DateTime       @updatedAt
+
+  maintenanceRequests      MaintenanceRequest[] @relation("MaintRequestReporter")
+  assignedMaintenance      MaintenanceRequest[] @relation("MaintRequestAssignee")
+  notifications            Notification[]
+  aiConsultations          AIConsultation[]
+
+  @@index([email])
+  @@index([username])
+}
+
+model Device {
+  id                  String         @id @default(uuid())
+  code                String         @unique
+  name                String
+  category            String
+  model               String?
+  serialNumber        String?
+  configuration       String?
+  location            String?
+  manager             String?
+  notes               String?
+  status              DeviceStatus   @default(IN_USE)
+  lifecycleStage      String?        @default("ACTIVE")
+  lastMaintenanceDate DateTime?
+  nextMaintenanceDate DateTime?
+  retirementDate      DateTime?
+  retirementReason    String?
+  createdAt           DateTime       @default(now())
+  updatedAt           DateTime       @updatedAt
+
+  maintenanceRequests MaintenanceRequest[]
+  aiConsultations     AIConsultation[]
+
+  @@index([status])
+  @@index([category])
+}
+
+model MaintenanceRequest {
+  id                      String               @id @default(uuid())
+  deviceId                String
+  device                  Device               @relation(fields: [deviceId], references: [id], onDelete: Restrict)
+  reportedBy              String
+  reporter                User                 @relation("MaintRequestReporter", fields: [reportedBy], references: [id], onDelete: Restrict)
+  assignedTo              String?
+  assignee                User?                @relation("MaintRequestAssignee", fields: [assignedTo], references: [id], onDelete: SetNull)
+  requestType             String
+  description             String
+  priority                MaintenancePriority  @default(MEDIUM)
+  status                  MaintenanceStatus    @default(PENDING)
+  estimatedCompletionDate DateTime?
+  completionDate          DateTime?
+  notes                   String?
+  createdAt               DateTime             @default(now())
+  updatedAt               DateTime             @updatedAt
+
+  @@index([status])
+  @@index([priority])
+  @@index([deviceId])
+  @@index([reportedBy])
+}
+
+model InventoryItem {
+  id            String        @id @default(uuid())
+  code          String        @unique
+  name          String
+  category      String
+  quantity      Int
+  minThreshold  Int           @default(0)
+  maxThreshold  Int?
+  unit          InventoryUnit @default(PIECE)
+  price         Float?
+  location      String?
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
+
+  @@index([category])
+}
+
+model Notification {
+  id           String           @id @default(uuid())
+  userId       String
+  user         User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  type         NotificationType @default(INFO)
+  title        String
+  message      String
+  relatedId    String?
+  isRead       Boolean          @default(false)
+  readAt       DateTime?
+  createdAt    DateTime         @default(now())
+
+  @@index([userId])
+  @@index([isRead])
+}
+
+model AIConsultation {
+  id           String   @id @default(uuid())
+  userId       String
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  deviceId     String
+  device       Device   @relation(fields: [deviceId], references: [id], onDelete: Restrict)
+  issue        String
+  recommendation String
+  timestamp    DateTime @default(now())
+
+  @@index([userId])
+  @@index([deviceId])
+}

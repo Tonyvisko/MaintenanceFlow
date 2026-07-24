@@ -2,82 +2,106 @@
 
 import { IMaintenanceRequest, IMaintenanceCreateRequest, IMaintenanceUpdateRequest } from '../models/maintenance.model';
 import { ApiError } from '../utils/errors';
-
-const requests = new Map<string, IMaintenanceRequest>();
-const generateId = (): string => `maint_${Date.now()}`;
+import { MaintenanceRepository } from '../repositories/maintenance.repository';
+import {
+    buildMaintenanceCreatedPayload,
+    buildMaintenanceUpdatedPayload,
+    buildMaintenanceCompletedPayload
+} from '../utils/eventPayloads';
+import { RabbitMqPublisher } from '../utils/rabbitmq';
 
 export class MaintenanceService {
-    static createRequest(req: IMaintenanceCreateRequest, userId: string): IMaintenanceRequest {
+    static async createRequest(req: IMaintenanceCreateRequest, userId: string): Promise<IMaintenanceRequest> {
         if (!req.deviceId || !req.requestType || !req.description) {
             throw new ApiError(400, 'BAD_REQUEST', 'Missing required fields');
         }
 
-        const request: IMaintenanceRequest = {
-            id: generateId(),
-            deviceId: req.deviceId,
+        const created = await MaintenanceRepository.create({ ...req, reportedBy: userId });
+        await RabbitMqPublisher.publish(buildMaintenanceCreatedPayload({
+            requestId: (created as any).id,
+            deviceId: (created as any).deviceId,
             reportedBy: userId,
-            requestType: req.requestType,
-            description: req.description,
-            priority: req.priority || 'MEDIUM',
-            status: 'PENDING',
-            estimatedCompletionDate: req.estimatedCompletionDate,
-            createdAt: new Date(),
-            updatedAt: new Date(),
-        };
+            status: (created as any).status,
+            partsRequired: (created as any).partsRequired
+        }));
 
-        requests.set(request.id, request);
-        return request;
+        return created as unknown as IMaintenanceRequest;
     }
 
-    static getAllRequests(): IMaintenanceRequest[] {
-        return Array.from(requests.values());
+    static async getAllRequests(): Promise<IMaintenanceRequest[]> {
+        const list = await MaintenanceRepository.findAll();
+        return list as unknown as IMaintenanceRequest[];
     }
 
-    static getRequestById(id: string): IMaintenanceRequest {
-        const request = requests.get(id);
+    static async getRequestById(id: string): Promise<IMaintenanceRequest> {
+        const request = await MaintenanceRepository.findById(id);
         if (!request) throw new ApiError(404, 'NOT_FOUND', 'Request not found');
-        return request;
+        return request as unknown as IMaintenanceRequest;
     }
 
-    static updateRequest(id: string, updates: IMaintenanceUpdateRequest): IMaintenanceRequest {
-        const request = requests.get(id);
-        if (!request) throw new ApiError(404, 'NOT_FOUND', 'Request not found');
+    static async updateRequest(id: string, updates: IMaintenanceUpdateRequest): Promise<IMaintenanceRequest> {
+        const existing = await MaintenanceRepository.findById(id);
+        if (!existing) throw new ApiError(404, 'NOT_FOUND', 'Request not found');
+        const updated = await MaintenanceRepository.update(id, updates);
+        const updatedRequest = updated as any;
 
-        if (updates.status) request.status = updates.status;
-        if (updates.assignedTo) request.assignedTo = updates.assignedTo;
-        if (updates.notes) request.notes = updates.notes;
-        if (updates.completionDate) request.completionDate = updates.completionDate;
+        if (updatedRequest.status === 'COMPLETED') {
+            await RabbitMqPublisher.publish(buildMaintenanceCompletedPayload({
+                requestId: updatedRequest.id,
+                deviceId: updatedRequest.deviceId,
+                reportedBy: updatedRequest.reportedBy,
+                status: updatedRequest.status,
+                partsRequired: updatedRequest.partsRequired
+            }));
+        } else {
+            await RabbitMqPublisher.publish(buildMaintenanceUpdatedPayload({
+                requestId: updatedRequest.id,
+                deviceId: updatedRequest.deviceId,
+                reportedBy: updatedRequest.reportedBy,
+                status: updatedRequest.status,
+                partsRequired: updatedRequest.partsRequired
+            }));
+        }
 
-        request.updatedAt = new Date();
-        requests.set(id, request);
-        return request;
+        return updated as unknown as IMaintenanceRequest;
     }
 
-    static approveRequest(id: string, approvedBy: string): IMaintenanceRequest {
-        const request = requests.get(id);
-        if (!request) throw new ApiError(404, 'NOT_FOUND', 'Request not found');
-        if (request.status !== 'PENDING') throw new ApiError(400, 'BAD_REQUEST', 'Request is not pending');
+    static async approveRequest(id: string, approvedBy: string): Promise<IMaintenanceRequest> {
+        const existing = await MaintenanceRepository.findById(id);
+        if (!existing) throw new ApiError(404, 'NOT_FOUND', 'Request not found');
+        if ((existing as any).status !== 'PENDING') throw new ApiError(400, 'BAD_REQUEST', 'Request is not pending');
+        const updated = await MaintenanceRepository.update(id, { status: 'APPROVED' } as any);
 
-        request.status = 'APPROVED';
-        request.updatedAt = new Date();
-        requests.set(id, request);
-        return request;
+        await RabbitMqPublisher.publish(buildMaintenanceUpdatedPayload({
+            requestId: id,
+            deviceId: (updated as any).deviceId,
+            reportedBy: (updated as any).reportedBy || approvedBy,
+            status: 'APPROVED',
+            partsRequired: (updated as any).partsRequired
+        }));
+
+        return updated as unknown as IMaintenanceRequest;
     }
 
-    static rejectRequest(id: string, reason: string): IMaintenanceRequest {
-        const request = requests.get(id);
-        if (!request) throw new ApiError(404, 'NOT_FOUND', 'Request not found');
+    static async rejectRequest(id: string, reason: string): Promise<IMaintenanceRequest> {
+        const existing = await MaintenanceRepository.findById(id);
+        if (!existing) throw new ApiError(404, 'NOT_FOUND', 'Request not found');
+        const updated = await MaintenanceRepository.update(id, { status: 'REJECTED', notes: reason } as any);
 
-        request.status = 'REJECTED';
-        request.notes = reason;
-        request.updatedAt = new Date();
-        requests.set(id, request);
-        return request;
+        await RabbitMqPublisher.publish(buildMaintenanceUpdatedPayload({
+            requestId: id,
+            deviceId: (updated as any).deviceId,
+            reportedBy: (updated as any).reportedBy || 'system',
+            status: 'REJECTED',
+            partsRequired: (updated as any).partsRequired
+        }));
+
+        return updated as unknown as IMaintenanceRequest;
     }
 
-    static deleteRequest(id: string): void {
-        const request = requests.get(id);
-        if (!request) throw new ApiError(404, 'NOT_FOUND', 'Request not found');
-        requests.delete(id);
+    static async deleteRequest(id: string): Promise<void> {
+        const existing = await MaintenanceRepository.findById(id);
+        if (!existing) throw new ApiError(404, 'NOT_FOUND', 'Request not found');
+        await MaintenanceRepository.delete(id);
     }
 }

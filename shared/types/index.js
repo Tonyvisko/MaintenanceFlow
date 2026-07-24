@@ -65,4 +65,3 @@ var NotificationType;
     NotificationType["INVENTORY_LOW"] = "INVENTORY_LOW";
     NotificationType["REMINDER"] = "REMINDER";
 })(NotificationType || (exports.NotificationType = NotificationType = {}));
-//# sourceMappingURL=index.js.map

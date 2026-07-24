@@ -28,7 +28,7 @@ export interface ILoginRequest {
 
 export interface IRegisterRequest {
     email: string;
-    password: string;
+    password?: string;
     username: string;
     fullName: string;
     department?: string;

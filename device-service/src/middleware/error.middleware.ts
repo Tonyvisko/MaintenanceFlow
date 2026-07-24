@@ -2,6 +2,7 @@
 
 import { Request, Response, NextFunction } from 'express';
 import { ApiError, ErrorResponse } from '../utils/errors';
+import { handlePrismaError } from '../utils/prismaError';
 
 export const errorHandler = (err: any, req: Request, res: Response, next: NextFunction) => {
     console.error('Error:', err);
@@ -9,6 +10,8 @@ export const errorHandler = (err: any, req: Request, res: Response, next: NextFu
     if (err instanceof ApiError) {
         return res.status(err.statusCode).json(ErrorResponse(err.statusCode, err.code, err.message));
     }
+
+    if (handlePrismaError(err, res)) return;
 
     res.status(500).json(ErrorResponse(500, 'INTERNAL_SERVER_ERROR', err.message || 'Internal server error'));
 };

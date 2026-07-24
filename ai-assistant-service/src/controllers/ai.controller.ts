@@ -34,7 +34,7 @@ export const getPrediction = async (req: Request, res: Response, next: NextFunct
 export const getChatHistory = async (req: Request, res: Response, next: NextFunction) => {
     try {
         if (!req.user) throw new ApiError(401, 'UNAUTHORIZED', 'Not authenticated');
-        const result = AIService.getChatHistory(req.user.id);
+        const result = await AIService.getChatHistory(req.user.id);
         res.status(200).json(SuccessResponse(result, 'Chat history retrieved', 200));
     } catch (error) {
         next(error);

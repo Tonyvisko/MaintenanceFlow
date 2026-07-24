@@ -21,7 +21,7 @@ export const getProfile = async (req: Request, res: Response, next: NextFunction
         if (!req.user) {
             throw new ApiError(401, 'UNAUTHORIZED', 'Not authenticated');
         }
-        const user = AuthService.getProfile(req.user.id);
+        const user = await AuthService.getProfile(req.user.id);
         res.status(200).json(SuccessResponse(user, 'Profile retrieved', 200));
     } catch (error) {
         next(error);
@@ -38,7 +38,7 @@ export const updateProfile = async (req: Request, res: Response, next: NextFunct
             throw new ApiError(401, 'UNAUTHORIZED', 'Not authenticated');
         }
         const { fullName, phone, department } = req.body;
-        const user = AuthService.updateUser(req.user.id, { fullName, phone, department });
+        const user = await AuthService.updateUser(req.user.id, { fullName, phone, department });
         res.status(200).json(SuccessResponse(user, 'Profile updated', 200));
     } catch (error) {
         next(error);
@@ -71,18 +71,8 @@ export const changePassword = async (req: Request, res: Response, next: NextFunc
  */
 export const getAllUsers = async (req: Request, res: Response, next: NextFunction) => {
     try {
-        const users = AuthService.getAllUsers();
-        res.status(200).json(SuccessResponse(
-            {
-                users,
-                total: users.length,
-                page: 1,
-                limit: users.length,
-                totalPages: 1,
-            },
-            'Users retrieved',
-            200
-        ));
+        const users = await AuthService.getAllUsers();
+        res.status(200).json(SuccessResponse({ users, total: users.length, page: 1, limit: users.length, totalPages: 1 }, 'Users retrieved', 200));
     } catch (error) {
         next(error);
     }
@@ -95,7 +85,7 @@ export const getAllUsers = async (req: Request, res: Response, next: NextFunctio
 export const getUserById = async (req: Request, res: Response, next: NextFunction) => {
     try {
         const { id } = req.params;
-        const user = AuthService.getUserById(id);
+        const user = await AuthService.getUserById(id);
         res.status(200).json(SuccessResponse(user, 'User retrieved', 200));
     } catch (error) {
         next(error);
@@ -109,7 +99,7 @@ export const getUserById = async (req: Request, res: Response, next: NextFunctio
 export const updateUser = async (req: Request, res: Response, next: NextFunction) => {
     try {
         const { id } = req.params;
-        const user = AuthService.updateUser(id, req.body);
+        const user = await AuthService.updateUser(id, req.body);
         res.status(200).json(SuccessResponse(user, 'User updated', 200));
     } catch (error) {
         next(error);
@@ -123,7 +113,7 @@ export const updateUser = async (req: Request, res: Response, next: NextFunction
 export const deleteUser = async (req: Request, res: Response, next: NextFunction) => {
     try {
         const { id } = req.params;
-        AuthService.deleteUser(id);
+        await AuthService.deleteUser(id);
         res.status(204).send();
     } catch (error) {
         next(error);

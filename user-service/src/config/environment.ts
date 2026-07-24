@@ -6,6 +6,13 @@ export const config = {
     jwtSecret: process.env.JWT_SECRET || 'your-secret-key',
     jwtExpiry: process.env.JWT_EXPIRY || '7d',
     logLevel: process.env.LOG_LEVEL || 'info',
+    smtpHost: process.env.SMTP_HOST || '',
+    smtpPort: Number(process.env.SMTP_PORT || 587),
+    smtpSecure: (process.env.SMTP_SECURE || 'false') === 'true',
+    smtpUser: process.env.SMTP_USER || '',
+    smtpPassword: process.env.SMTP_PASSWORD || '',
+    smtpFrom: process.env.SMTP_FROM || 'noreply@maintenanceflow.local',
+    rabbitmqUrl: process.env.RABBITMQ_URL || process.env.AMQP_URL || '',
 };
 
 export const validateConfig = () => {

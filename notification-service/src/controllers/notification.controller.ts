@@ -15,7 +15,7 @@ declare global {
 export const getUserNotifications = async (req: Request, res: Response, next: NextFunction) => {
     try {
         if (!req.user) throw new ApiError(401, 'UNAUTHORIZED', 'Not authenticated');
-        const result = NotificationService.getUserNotifications(req.user.id);
+        const result = await NotificationService.getUserNotifications(req.user.id);
         res.status(200).json(SuccessResponse(
             { ...result, total: result.notifications.length },
             'Notifications retrieved',
@@ -29,7 +29,7 @@ export const getUserNotifications = async (req: Request, res: Response, next: Ne
 export const markAsRead = async (req: Request, res: Response, next: NextFunction) => {
     try {
         if (!req.user) throw new ApiError(401, 'UNAUTHORIZED', 'Not authenticated');
-        const notification = NotificationService.markAsRead(req.user.id, req.params.id);
+        const notification = await NotificationService.markAsRead(req.user.id, req.params.id);
         res.status(200).json(SuccessResponse(notification, 'Notification marked as read', 200));
     } catch (error) {
         next(error);
@@ -39,7 +39,7 @@ export const markAsRead = async (req: Request, res: Response, next: NextFunction
 export const markAllAsRead = async (req: Request, res: Response, next: NextFunction) => {
     try {
         if (!req.user) throw new ApiError(401, 'UNAUTHORIZED', 'Not authenticated');
-        const count = NotificationService.markAllAsRead(req.user.id);
+        const count = await NotificationService.markAllAsRead(req.user.id);
         res.status(200).json(SuccessResponse({ count }, 'All notifications marked as read', 200));
     } catch (error) {
         next(error);
@@ -49,7 +49,7 @@ export const markAllAsRead = async (req: Request, res: Response, next: NextFunct
 export const deleteNotification = async (req: Request, res: Response, next: NextFunction) => {
     try {
         if (!req.user) throw new ApiError(401, 'UNAUTHORIZED', 'Not authenticated');
-        NotificationService.deleteNotification(req.user.id, req.params.id);
+        await NotificationService.deleteNotification(req.user.id, req.params.id);
         res.status(204).send();
     } catch (error) {
         next(error);
@@ -58,7 +58,7 @@ export const deleteNotification = async (req: Request, res: Response, next: Next
 
 export const sendNotification = async (req: Request, res: Response, next: NextFunction) => {
     try {
-        const notification = NotificationService.createNotification(req.body);
+        const notification = await NotificationService.createNotification(req.body);
         res.status(201).json(SuccessResponse(notification, 'Notification sent', 201));
     } catch (error) {
         next(error);

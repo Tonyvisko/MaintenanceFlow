@@ -39,6 +39,28 @@ services:
     networks:
       - maintenance-flow-network
 
+  # DB init: run migrations and seed once before services start
+  db-init:
+    image: node:18-alpine
+    container_name: maintenance-flow-db-init
+    working_dir: /app
+    volumes:
+      - ./:/app:cached
+      - /app/node_modules
+    environment:
+      DATABASE_URL: postgresql://${DB_USER:-postgres}:${DB_PASSWORD:-200904}@postgres:5432/${DB_NAME:-maintenanceflow}
+      DB_USER: ${DB_USER:-postgres}
+      DB_PASSWORD: ${DB_PASSWORD:-200904}
+      DB_NAME: ${DB_NAME:-maintenanceflow}
+      NODE_ENV: ${NODE_ENV:-development}
+    depends_on:
+      postgres:
+        condition: service_healthy
+    command: sh -lc "apk add --no-cache bash openssl && npm ci --prefer-offline --no-audit --silent || true && npx prisma generate --schema=./prisma/schema.prisma && npx prisma migrate deploy --schema=./prisma/schema.prisma || npx prisma migrate dev --name init --schema=./prisma/schema.prisma --skip-seed && node prisma/seed.js"
+    restart: 'no'
+    networks:
+      - maintenance-flow-network
+
   # API Gateway
   api-gateway:
     build:
@@ -92,13 +114,15 @@ services:
     environment:
       NODE_ENV: ${NODE_ENV:-development}
       USER_SERVICE_PORT: 3001
-      DATABASE_URL: postgresql://${DB_USER:-admin}:${DB_PASSWORD:-admin123}@postgres:5432/${DB_NAME:-maintenance_flow_db}
+      DATABASE_URL: postgresql://${DB_USER:-postgres}:${DB_PASSWORD:-200904}@postgres:5432/${DB_NAME:-maintenanceflow}
       JWT_SECRET: ${JWT_SECRET}
       JWT_EXPIRY: ${JWT_EXPIRY:-7d}
       LOG_LEVEL: ${LOG_LEVEL:-info}
     depends_on:
       postgres:
         condition: service_healthy
+      db-init:
+        condition: service_completed_successfully
     healthcheck:
       test: ['CMD', 'curl', '-f', 'http://localhost:3001/health']
       interval: 10s
@@ -123,6 +147,8 @@ services:
     depends_on:
       postgres:
         condition: service_healthy
+      db-init:
+        condition: service_completed_successfully
     healthcheck:
       test: ['CMD', 'curl', '-f', 'http://localhost:3002/health']
       interval: 10s
@@ -147,6 +173,8 @@ services:
     depends_on:
       postgres:
         condition: service_healthy
+      db-init:
+        condition: service_completed_successfully
     healthcheck:
       test: ['CMD', 'curl', '-f', 'http://localhost:3003/health']
       interval: 10s
@@ -171,6 +199,8 @@ services:
     depends_on:
       postgres:
         condition: service_healthy
+      db-init:
+        condition: service_completed_successfully
     healthcheck:
       test: ['CMD', 'curl', '-f', 'http://localhost:3004/health']
       interval: 10s
@@ -201,6 +231,8 @@ services:
         condition: service_healthy
       rabbitmq:
         condition: service_healthy
+      db-init:
+        condition: service_completed_successfully
     healthcheck:
       test: ['CMD', 'curl', '-f', 'http://localhost:3005/health']
       interval: 10s
@@ -226,6 +258,8 @@ services:
     depends_on:
       postgres:
         condition: service_healthy
+      db-init:
+        condition: service_completed_successfully
     healthcheck:
       test: ['CMD', 'curl', '-f', 'http://localhost:3006/health']
       interval: 10s
@@ -250,6 +284,8 @@ services:
     depends_on:
       postgres:
         condition: service_healthy
+      db-init:
+        condition: service_completed_successfully
     healthcheck:
       test: ['CMD', 'curl', '-f', 'http://localhost:3007/health']
       interval: 10s

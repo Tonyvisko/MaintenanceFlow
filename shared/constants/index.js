@@ -167,4 +167,3 @@ exports.SERVICE_NAMES = {
     REPORT_SERVICE: 'REPORT_SERVICE',
     API_GATEWAY: 'API_GATEWAY',
 };
-//# sourceMappingURL=index.js.map

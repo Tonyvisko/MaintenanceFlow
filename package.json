@@ -34,7 +34,16 @@
         "install:inventory": "npm install --workspace inventory-service",
         "install:notification": "npm install --workspace notification-service",
         "install:ai": "npm install --workspace ai-assistant-service",
-        "install:report": "npm install --workspace report-service"
+        "install:report": "npm install --workspace report-service",
+        "prisma:generate": "prisma generate --schema=./prisma/schema.prisma",
+        "prisma:migrate": "prisma migrate dev --name init --schema=./prisma/schema.prisma",
+        "db:seed": "node prisma/seed.js"
+    },
+    "dependencies": {
+        "@prisma/client": "^5.22.0"
+    },
+    "devDependencies": {
+        "prisma": "^5.22.0"
     },
     "keywords": [
         "microservices",

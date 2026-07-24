@@ -4,6 +4,16 @@ import { Router } from 'express';
 import { verifyJWT, checkRole } from '../middleware/auth.middleware';
 import * as authController from '../controllers/auth.controller';
 import * as userController from '../controllers/user.controller';
+import {
+    validateRegisterRequest,
+    validateLoginRequest,
+    validateRefreshTokenRequest,
+    validateActivateRequest,
+    validateChangePasswordRequest,
+    validateUpdateProfileRequest,
+    validateAdminCreateUserRequest,
+    validateUpdateUserRequest,
+} from '../middleware/validation.middleware';
 
 const router = Router();
 
@@ -13,19 +23,19 @@ const router = Router();
  * POST /auth/register
  * Register new user
  */
-router.post('/auth/register', authController.register);
+router.post('/auth/register', verifyJWT, checkRole('ADMIN'), validateRegisterRequest, authController.register);
 
 /**
  * POST /auth/login
  * Login and get JWT token
  */
-router.post('/auth/login', authController.login);
+router.post('/auth/login', validateLoginRequest, authController.login);
 
 /**
  * POST /auth/refresh
  * Refresh JWT token
  */
-router.post('/auth/refresh', authController.refreshToken);
+router.post('/auth/refresh', validateRefreshTokenRequest, authController.refreshToken);
 
 /**
  * GET /auth/activate
@@ -37,7 +47,7 @@ router.get('/auth/activate', authController.activateAccountPage);
  * POST /auth/activate
  * Complete account activation and set password
  */
-router.post('/auth/activate', authController.activateAccount);
+router.post('/auth/activate', validateActivateRequest, authController.activateAccount);
 
 // ===== Protected Routes (Authentication Required) =====
 
@@ -51,13 +61,13 @@ router.get('/me', verifyJWT, userController.getProfile);
  * PUT /me
  * Update current user profile
  */
-router.put('/me', verifyJWT, userController.updateProfile);
+router.put('/me', verifyJWT, validateUpdateProfileRequest, userController.updateProfile);
 
 /**
  * POST /me/change-password
  * Change password
  */
-router.post('/me/change-password', verifyJWT, userController.changePassword);
+router.post('/me/change-password', verifyJWT, validateChangePasswordRequest, userController.changePassword);
 
 // ===== Admin Routes (Admin Only) =====
 
@@ -77,13 +87,13 @@ router.get('/users/:id', verifyJWT, checkRole('ADMIN'), userController.getUserBy
  * POST /users/admin-create
  * Create user by admin
  */
-router.post('/users/admin-create', verifyJWT, checkRole('ADMIN'), userController.adminCreateUser);
+router.post('/users/admin-create', verifyJWT, checkRole('ADMIN'), validateAdminCreateUserRequest, userController.adminCreateUser);
 
 /**
  * PUT /users/:id
  * Update user
  */
-router.put('/users/:id', verifyJWT, checkRole('ADMIN'), userController.updateUser);
+router.put('/users/:id', verifyJWT, checkRole('ADMIN'), validateUpdateUserRequest, userController.updateUser);
 
 /**
  * DELETE /users/:id

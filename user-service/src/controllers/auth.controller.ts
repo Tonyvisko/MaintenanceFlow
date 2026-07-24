@@ -63,7 +63,7 @@ export const activateAccountPage = async (req: Request, res: Response, next: Nex
             throw new ApiError(400, 'BAD_REQUEST', 'Activation token required');
         }
 
-        const activationInfo = AuthService.getActivationInfo(token);
+        const activationInfo = await AuthService.getActivationInfo(token);
         const html = `<!doctype html>
 <html>
   <head><title>Activate Account</title></head>
