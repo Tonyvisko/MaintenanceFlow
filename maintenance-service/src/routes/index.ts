@@ -7,6 +7,7 @@ const router = Router();
 
 router.post('/', maintenanceController.createRequest);
 router.get('/', maintenanceController.getAllRequests);
+router.get('/device/:deviceId', maintenanceController.getRequestsByDeviceId);
 router.get('/:id', maintenanceController.getRequestById);
 router.put('/:id', maintenanceController.updateRequest);
 router.post('/:id/approve', maintenanceController.approveRequest);

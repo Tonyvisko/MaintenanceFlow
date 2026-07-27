@@ -7,6 +7,7 @@ import dotenv from 'dotenv';
 import { config, validateConfig } from './config/environment';
 import { requestLogger, errorHandler, notFoundHandler } from './middleware/error.middleware';
 import reportRoutes from './routes/index';
+import { RabbitMqConsumer } from './utils/rabbitmq';
 
 dotenv.config();
 validateConfig();
@@ -27,8 +28,9 @@ app.use('/api/reports', reportRoutes);
 app.use(notFoundHandler);
 app.use(errorHandler);
 
-app.listen(config.port, () => {
+app.listen(config.port, async () => {
     console.log(`✅ Report Service running on port ${config.port}`);
+    await RabbitMqConsumer.connect();
 });
 
 export default app;

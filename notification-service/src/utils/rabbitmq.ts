@@ -5,6 +5,7 @@ import { NotificationService } from '../services/notification.service';
 
 export class RabbitMqConsumer {
     static async connect(): Promise<void> {
+        console.log('[Notification] starting RabbitMQ consumer for', QUEUES.NOTIFICATION);
         await MessageBroker.createConsumer(
             QUEUES.NOTIFICATION,
             [
@@ -13,8 +14,15 @@ export class RabbitMqConsumer {
                 { exchange: EXCHANGES.MAINTENANCE, routingKey: ROUTING_KEYS.MAINTENANCE_COMPLETED }
             ],
             async (event: AppEvent) => {
-                await NotificationService.consumeMaintenanceEvent(event);
+                try {
+                    console.log('[Notification] event received', event.type);
+                    await NotificationService.consumeMaintenanceEvent(event);
+                } catch (err) {
+                    console.error('[Notification] failed to process event', (err as Error).message);
+                    throw err;
+                }
             }
         );
+        console.log('[Notification] RabbitMQ consumer started and bindings registered');
     }
 }

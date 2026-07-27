@@ -6,7 +6,7 @@ import { SuccessResponse, ApiError } from '../utils/errors';
 
 export const getDeviceStatusReport = async (req: Request, res: Response, next: NextFunction) => {
     try {
-        const report = ReportService.getDeviceStatusReport();
+        const report = await ReportService.getDeviceStatusReport();
         res.status(200).json(SuccessResponse(report, 'Device status report retrieved', 200));
     } catch (error) {
         next(error);
@@ -15,7 +15,7 @@ export const getDeviceStatusReport = async (req: Request, res: Response, next: N
 
 export const getMaintenanceReport = async (req: Request, res: Response, next: NextFunction) => {
     try {
-        const report = ReportService.getMaintenanceReport();
+        const report = await ReportService.getMaintenanceReport();
         res.status(200).json(SuccessResponse(report, 'Maintenance report retrieved', 200));
     } catch (error) {
         next(error);
@@ -24,7 +24,7 @@ export const getMaintenanceReport = async (req: Request, res: Response, next: Ne
 
 export const getInventoryReport = async (req: Request, res: Response, next: NextFunction) => {
     try {
-        const report = ReportService.getInventoryReport();
+        const report = await ReportService.getInventoryReport();
         res.status(200).json(SuccessResponse(report, 'Inventory report retrieved', 200));
     } catch (error) {
         next(error);
@@ -33,7 +33,7 @@ export const getInventoryReport = async (req: Request, res: Response, next: Next
 
 export const getCostReport = async (req: Request, res: Response, next: NextFunction) => {
     try {
-        const report = ReportService.getCostReport();
+        const report = await ReportService.getCostReport();
         res.status(200).json(SuccessResponse(report, 'Cost report retrieved', 200));
     } catch (error) {
         next(error);

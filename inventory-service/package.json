@@ -2,13 +2,14 @@
     "name": "maintenanceflow-inventory-service",
     "version": "1.0.0",
     "description": "Inventory service for MaintenanceFlow",
-    "main": "dist/index.js",
+    "main": "dist/inventory-service/src/index.js",
     "scripts": {
         "dev": "ts-node src/index.ts",
         "build": "tsc",
-        "start": "node dist/index.js"
+        "start": "node dist/inventory-service/src/index.js"
     },
     "dependencies": {
+        "@prisma/client": "^5.22.0",
         "amqplib": "^0.10.0",
         "cors": "^2.8.5",
         "dotenv": "^16.0.3",

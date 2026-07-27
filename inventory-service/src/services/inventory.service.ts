@@ -42,4 +42,36 @@ export class InventoryService {
         if (!existing) throw new ApiError(404, 'NOT_FOUND', 'Item not found');
         await InventoryRepository.delete(id);
     }
+
+    /**
+     * Record a manual inventory movement (in/out/adjustment)
+     */
+    static async recordMovement(
+        itemId: string,
+        type: 'IN' | 'OUT' | 'ADJUSTMENT',
+        quantity: number,
+        reference?: string,
+        notes?: string,
+        performedBy?: string
+    ): Promise<any> {
+        const existing = await InventoryRepository.findById(itemId);
+        if (!existing) throw new ApiError(404, 'NOT_FOUND', 'Item not found');
+
+        const result = await InventoryRepository.recordMovement(itemId, type, quantity, reference, notes, performedBy);
+        if (!result) {
+            throw new ApiError(400, 'BAD_REQUEST', 'Failed to record movement - invalid operation');
+        }
+
+        return result;
+    }
+
+    /**
+     * Get movement history for an item
+     */
+    static async getMovementHistory(itemId: string, limit = 50): Promise<any[]> {
+        const existing = await InventoryRepository.findById(itemId);
+        if (!existing) throw new ApiError(404, 'NOT_FOUND', 'Item not found');
+
+        return InventoryRepository.getMovementHistory(itemId, limit);
+    }
 }

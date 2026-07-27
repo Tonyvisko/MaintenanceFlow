@@ -1,13 +1,15 @@
+import { MaintenanceStatus, PriorityLevel, RequestType } from '../../../shared/types/index';
+
 // Maintenance Request Model
 
 export interface IMaintenanceRequest {
     id: string;
     deviceId: string;
     reportedBy: string;
-    requestType: string;
+    requestType: RequestType;
     description: string;
-    priority: string;
-    status: string;
+    priority: PriorityLevel;
+    status: MaintenanceStatus;
     assignedTo?: string;
     estimatedCompletionDate?: Date;
     completionDate?: Date;
@@ -21,14 +23,14 @@ export interface IMaintenanceRequest {
 
 export interface IMaintenanceCreateRequest {
     deviceId: string;
-    requestType: string;
+    requestType: RequestType;
     description: string;
-    priority?: string;
+    priority?: PriorityLevel;
     estimatedCompletionDate?: Date;
 }
 
 export interface IMaintenanceUpdateRequest {
-    status?: string;
+    status?: MaintenanceStatus;
     assignedTo?: string;
     notes?: string;
     estimatedCompletionDate?: Date;

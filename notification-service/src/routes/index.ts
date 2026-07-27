@@ -7,8 +7,9 @@ import { receiveMaintenanceEvent } from '../controllers/event.controller';
 const router = Router();
 
 router.get('/', notificationController.getUserNotifications);
-router.post('/:id/read', notificationController.markAsRead);
-router.post('/read-all/mark', notificationController.markAllAsRead);
+router.get('/unread', notificationController.getUnreadNotifications);
+router.patch('/:id/read', notificationController.markAsRead);
+router.patch('/read-all', notificationController.markAllAsRead);
 router.delete('/:id', notificationController.deleteNotification);
 router.post('/send', notificationController.sendNotification);
 router.post('/events/maintenance-updated', receiveMaintenanceEvent);

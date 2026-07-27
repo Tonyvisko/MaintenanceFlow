@@ -16,8 +16,22 @@ export const MaintenanceRepository = {
         });
     },
 
-    async findAll() {
+    async findAll(deviceId?: string) {
+        if (deviceId) {
+            return prisma.maintenanceRequest.findMany({
+                where: { deviceId },
+                orderBy: { createdAt: 'asc' }
+            });
+        }
+
         return prisma.maintenanceRequest.findMany({ orderBy: { createdAt: 'asc' } });
+    },
+
+    async findByDeviceId(deviceId: string) {
+        return prisma.maintenanceRequest.findMany({
+            where: { deviceId },
+            orderBy: { createdAt: 'asc' }
+        });
     },
 
     async findById(id: string) {

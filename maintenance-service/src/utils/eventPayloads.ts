@@ -1,22 +1,13 @@
-export interface MaintenanceEventPayload {
-    type: 'maintenance.request.created' | 'maintenance.request.updated' | 'maintenance.request.completed';
-    data: {
-        requestId: string;
-        deviceId: string;
-        reportedBy: string;
-        status: string;
-        updatedAt: string;
-        partsRequired?: string[];
-    };
-}
+import { MaintenanceRequestCreatedEvent, MaintenanceRequestUpdatedEvent, MaintenanceRequestCompletedEvent } from '../../../shared/message-broker/events';
+import { MaintenanceStatus } from '../../../shared/types/index';
 
 export const buildMaintenanceCreatedPayload = (input: {
     requestId: string;
     deviceId: string;
     reportedBy: string;
-    status: string;
+    status: MaintenanceStatus;
     partsRequired?: string[];
-}): MaintenanceEventPayload => ({
+}): MaintenanceRequestCreatedEvent => ({
     type: 'maintenance.request.created',
     data: {
         requestId: input.requestId,
@@ -32,9 +23,9 @@ export const buildMaintenanceUpdatedPayload = (input: {
     requestId: string;
     deviceId: string;
     reportedBy: string;
-    status: string;
+    status: MaintenanceStatus;
     partsRequired?: string[];
-}): MaintenanceEventPayload => ({
+}): MaintenanceRequestUpdatedEvent => ({
     type: 'maintenance.request.updated',
     data: {
         requestId: input.requestId,
@@ -50,9 +41,9 @@ export const buildMaintenanceCompletedPayload = (input: {
     requestId: string;
     deviceId: string;
     reportedBy: string;
-    status: string;
+    status: MaintenanceStatus;
     partsRequired?: string[];
-}): MaintenanceEventPayload => ({
+}): MaintenanceRequestCompletedEvent => ({
     type: 'maintenance.request.completed',
     data: {
         requestId: input.requestId,

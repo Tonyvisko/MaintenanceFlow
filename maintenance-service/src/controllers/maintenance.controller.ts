@@ -14,8 +14,8 @@ declare global {
 
 export const createRequest = async (req: Request, res: Response, next: NextFunction) => {
     try {
-        if (!req.user) throw new ApiError(401, 'UNAUTHORIZED', 'Not authenticated');
-        const request = await MaintenanceService.createRequest(req.body, req.user.id);
+        const userId = req.user?.id || req.body.reportedBy || 'system';
+        const request = await MaintenanceService.createRequest(req.body, userId);
         res.status(201).json(SuccessResponse(request, 'Request created', 201));
     } catch (error) {
         next(error);
@@ -24,10 +24,24 @@ export const createRequest = async (req: Request, res: Response, next: NextFunct
 
 export const getAllRequests = async (req: Request, res: Response, next: NextFunction) => {
     try {
-        const requests = await MaintenanceService.getAllRequests();
+        const deviceId = typeof req.query.deviceId === 'string' ? req.query.deviceId : undefined;
+        const requests = await MaintenanceService.getAllRequests(deviceId);
         res.status(200).json(SuccessResponse(
             { requests, total: requests.length },
             'Requests retrieved',
+            200
+        ));
+    } catch (error) {
+        next(error);
+    }
+};
+
+export const getRequestsByDeviceId = async (req: Request, res: Response, next: NextFunction) => {
+    try {
+        const requests = await MaintenanceService.getRequestsByDeviceId(req.params.deviceId);
+        res.status(200).json(SuccessResponse(
+            { requests, total: requests.length },
+            'Device maintenance history retrieved',
             200
         ));
     } catch (error) {
@@ -55,8 +69,8 @@ export const updateRequest = async (req: Request, res: Response, next: NextFunct
 
 export const approveRequest = async (req: Request, res: Response, next: NextFunction) => {
     try {
-        if (!req.user) throw new ApiError(401, 'UNAUTHORIZED', 'Not authenticated');
-        const request = await MaintenanceService.approveRequest(req.params.id, req.user.id);
+        const userId = req.user?.id || req.body.approvedBy || 'system';
+        const request = await MaintenanceService.approveRequest(req.params.id, userId);
         res.status(200).json(SuccessResponse(request, 'Request approved', 200));
     } catch (error) {
         next(error);

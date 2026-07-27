@@ -7,6 +7,7 @@ import dotenv from 'dotenv';
 import { config, validateConfig } from './config/environment';
 import { requestLogger, errorHandler, notFoundHandler } from './middleware/error.middleware';
 import maintenanceRoutes from './routes/index';
+import { MessageBroker } from '../../shared/message-broker/broker';
 
 dotenv.config();
 validateConfig();
@@ -27,8 +28,9 @@ app.use('/api/maintenance', maintenanceRoutes);
 app.use(notFoundHandler);
 app.use(errorHandler);
 
-app.listen(config.port, () => {
+app.listen(config.port, async () => {
     console.log(`✅ Maintenance Service running on port ${config.port}`);
+    await MessageBroker.connect();
 });
 
 export default app;

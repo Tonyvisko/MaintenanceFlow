@@ -40,9 +40,11 @@
         "db:seed": "node prisma/seed.js"
     },
     "dependencies": {
-        "@prisma/client": "^5.22.0"
+        "@prisma/client": "^5.22.0",
+        "amqplib": "^0.10.0"
     },
     "devDependencies": {
+        "@types/amqplib": "^0.10.8",
         "prisma": "^5.22.0"
     },
     "keywords": [

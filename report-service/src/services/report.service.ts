@@ -7,8 +7,30 @@ import {
     ICostReport,
 } from '../models/report.model';
 import { ReportRepository } from '../repositories/report.repository';
+import { AppEvent } from '../../../shared/message-broker/events';
 
 export class ReportService {
+    static async handleEvent(event: AppEvent): Promise<void> {
+        const source = event.type.split('.')[0] || null;
+        await ReportRepository.createReportEvent(event.type, source, event);
+
+        switch (event.type) {
+            case 'device.lifecycle.created':
+            case 'device.lifecycle.updated':
+            case 'maintenance.request.created':
+            case 'maintenance.request.updated':
+            case 'maintenance.request.completed':
+            case 'inventory.stock.reserved':
+            case 'inventory.stock.failed':
+            case 'inventory.low.stock.alert':
+                // Store events for audit and report history.
+                break;
+            default:
+                console.warn('[ReportService] unsupported event type', event.type);
+                break;
+        }
+    }
+
     static async getDeviceStatusReport(): Promise<IDeviceStatusReport> {
         const devices = await ReportRepository.getAllDevices();
         const total = devices.length;

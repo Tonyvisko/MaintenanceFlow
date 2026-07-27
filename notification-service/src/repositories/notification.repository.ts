@@ -3,16 +3,32 @@ import { INotificationCreateRequest } from '../models/notification.model';
 
 export const NotificationRepository = {
     async create(data: INotificationCreateRequest) {
-        return prisma.notification.create({
-            data: {
-                userId: data.userId,
-                type: data.type,
-                title: data.title,
-                message: data.message,
-                relatedId: data.relatedId,
-                isRead: false
+        // Idempotency: avoid creating duplicate notifications for same user/type/relatedId
+        try {
+            const existing = await prisma.notification.findFirst({
+                where: { userId: data.userId, type: data.type, relatedId: data.relatedId }
+            });
+            if (existing) {
+                console.log('[NotificationRepository] existing notification found, skipping create', existing.id);
+                return existing;
             }
-        });
+
+            const created = await prisma.notification.create({
+                data: {
+                    userId: data.userId,
+                    type: data.type,
+                    title: data.title,
+                    message: data.message,
+                    relatedId: data.relatedId,
+                    isRead: false
+                }
+            });
+            console.log('[NotificationRepository] notification created', created.id);
+            return created;
+        } catch (err) {
+            console.error('[NotificationRepository] create failed', (err as Error).message);
+            throw err;
+        }
     },
 
     async findByUser(userId: string) {

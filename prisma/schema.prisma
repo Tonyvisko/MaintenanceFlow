@@ -154,7 +154,39 @@ model InventoryItem {
   createdAt     DateTime      @default(now())
   updatedAt     DateTime      @updatedAt
 
+  movements     InventoryMovement[] @relation("ItemMovements")
+
   @@index([category])
+}
+
+model InventoryMovement {
+  id            String   @id @default(uuid())
+  itemId        String
+  item          InventoryItem @relation("ItemMovements", fields: [itemId], references: [id], onDelete: Cascade)
+  type          String   // "IN", "OUT", "ADJUSTMENT"
+  quantity      Int
+  previousQty   Int
+  newQty        Int
+  reference     String?  // request ID, order ID, etc.
+  notes         String?
+  performedBy   String?  // user ID
+  createdAt     DateTime @default(now())
+
+  @@index([itemId])
+  @@index([type])
+  @@index([createdAt])
+}
+
+model ReportEvent {
+  id         String   @id @default(uuid())
+  eventType  String
+  source     String?
+  payload    Json
+  createdAt  DateTime @default(now())
+
+  @@index([eventType])
+  @@index([source])
+  @@index([createdAt])
 }
 
 model Notification {

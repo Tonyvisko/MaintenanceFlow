@@ -57,3 +57,59 @@ export const deleteItem = async (req: Request, res: Response, next: NextFunction
         next(error);
     }
 };
+
+/**
+ * Record a manual inventory movement
+ * POST /api/inventory/:id/movements
+ * Body: { type: 'IN'|'OUT'|'ADJUSTMENT', quantity: number, reference?: string, notes?: string, performedBy?: string }
+ */
+export const recordMovement = async (req: Request, res: Response, next: NextFunction) => {
+    try {
+        const { type, quantity, reference, notes, performedBy } = req.body;
+
+        if (!type || quantity === undefined) {
+            res.status(400).json({
+                success: false,
+                message: 'Missing required fields: type and quantity',
+                statusCode: 400
+            });
+            return;
+        }
+
+        if (!['IN', 'OUT', 'ADJUSTMENT'].includes(type)) {
+            res.status(400).json({
+                success: false,
+                message: 'Invalid type. Must be IN, OUT, or ADJUSTMENT',
+                statusCode: 400
+            });
+            return;
+        }
+
+        const result = await InventoryService.recordMovement(
+            req.params.id,
+            type,
+            quantity,
+            reference,
+            notes,
+            performedBy
+        );
+
+        res.status(201).json(SuccessResponse(result, 'Movement recorded', 201));
+    } catch (error) {
+        next(error);
+    }
+};
+
+/**
+ * Get movement history for an item
+ * GET /api/inventory/:id/movements?limit=50
+ */
+export const getMovementHistory = async (req: Request, res: Response, next: NextFunction) => {
+    try {
+        const limit = Math.min(parseInt(req.query.limit as string) || 50, 500);
+        const movements = await InventoryService.getMovementHistory(req.params.id, limit);
+        res.status(200).json(SuccessResponse({ movements, total: movements.length }, 'Movement history retrieved', 200));
+    } catch (error) {
+        next(error);
+    }
+};

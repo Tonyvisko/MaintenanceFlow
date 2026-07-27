@@ -26,6 +26,17 @@ export const getUserNotifications = async (req: Request, res: Response, next: Ne
     }
 };
 
+export const getUnreadNotifications = async (req: Request, res: Response, next: NextFunction) => {
+    try {
+        if (!req.user) throw new ApiError(401, 'UNAUTHORIZED', 'Not authenticated');
+        const result = await NotificationService.getUserNotifications(req.user.id);
+        const unreadList = result.notifications.filter((n: any) => !n.isRead);
+        res.status(200).json(SuccessResponse({ notifications: unreadList, unread: unreadList.length }, 'Unread notifications retrieved', 200));
+    } catch (error) {
+        next(error);
+    }
+};
+
 export const markAsRead = async (req: Request, res: Response, next: NextFunction) => {
     try {
         if (!req.user) throw new ApiError(401, 'UNAUTHORIZED', 'Not authenticated');

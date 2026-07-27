@@ -24,6 +24,26 @@ export interface MaintenanceRequestCompletedEvent {
     data: MaintenanceRequestEventData;
 }
 
+export interface DeviceLifecycleEventData {
+    deviceId: string;
+    code: string;
+    name: string;
+    status: string;
+    lifecycleStage: string;
+    changedAt: string;
+    note?: string;
+}
+
+export interface DeviceLifecycleCreatedEvent {
+    type: 'device.lifecycle.created';
+    data: DeviceLifecycleEventData;
+}
+
+export interface DeviceLifecycleUpdatedEvent {
+    type: 'device.lifecycle.updated';
+    data: DeviceLifecycleEventData;
+}
+
 export interface InventoryStockReserveEvent {
     type: 'inventory.stock.reserve';
     data: {
@@ -54,6 +74,22 @@ export interface InventoryStockFailedEvent {
     };
 }
 
+export interface InventoryLowStockAlertEvent {
+    type: 'inventory.low.stock.alert';
+    data: {
+        itemId: string;
+        itemCode: string;
+        itemName: string;
+        currentQuantity: number;
+        minThreshold: number;
+        alertedAt: string;
+    };
+}
+
+export type DeviceEvent =
+    | DeviceLifecycleCreatedEvent
+    | DeviceLifecycleUpdatedEvent;
+
 export type MaintenanceEvent =
     | MaintenanceRequestCreatedEvent
     | MaintenanceRequestUpdatedEvent
@@ -62,6 +98,7 @@ export type MaintenanceEvent =
 export type InventoryEvent =
     | InventoryStockReserveEvent
     | InventoryStockReservedEvent
-    | InventoryStockFailedEvent;
+    | InventoryStockFailedEvent
+    | InventoryLowStockAlertEvent;
 
-export type AppEvent = MaintenanceEvent | InventoryEvent;
+export type AppEvent = DeviceEvent | MaintenanceEvent | InventoryEvent;

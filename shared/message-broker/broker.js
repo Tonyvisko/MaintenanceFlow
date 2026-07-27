@@ -11,7 +11,12 @@ class MessageBroker {
         try {
             this.connection = await (0, amqplib_1.connect)(constants_1.BROKER_URL);
             this.connection.on('error', (err) => {
-                console.error('[Broker] connection error', err.message);
+                if (err instanceof Error) {
+                    console.error('[Broker] connection error', err.message);
+                }
+                else {
+                    console.error('[Broker] connection error', err);
+                }
             });
             this.connection.on('close', () => {
                 console.warn('[Broker] connection closed, reconnecting...');
@@ -20,6 +25,7 @@ class MessageBroker {
                 setTimeout(() => this.connect(), RECONNECT_DELAY_MS);
             });
             const channel = await this.connection.createChannel();
+            await channel.assertExchange(constants_1.EXCHANGES.DEVICE, 'topic', { durable: true });
             await channel.assertExchange(constants_1.EXCHANGES.MAINTENANCE, 'topic', { durable: true });
             await channel.assertExchange(constants_1.EXCHANGES.INVENTORY, 'topic', { durable: true });
             this.channel = channel;
@@ -38,7 +44,11 @@ class MessageBroker {
             console.warn('[Broker] publish skipped, no channel');
             return false;
         }
-        const exchange = event.type.startsWith('maintenance') ? constants_1.EXCHANGES.MAINTENANCE : constants_1.EXCHANGES.INVENTORY;
+        const exchange = event.type.startsWith('device')
+            ? constants_1.EXCHANGES.DEVICE
+            : event.type.startsWith('maintenance')
+                ? constants_1.EXCHANGES.MAINTENANCE
+                : constants_1.EXCHANGES.INVENTORY;
         const routingKey = event.type;
         const payload = Buffer.from(JSON.stringify(event));
         try {

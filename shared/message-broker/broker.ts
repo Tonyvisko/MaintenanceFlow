@@ -28,6 +28,7 @@ export class MessageBroker {
             });
 
             const channel = await this.connection.createChannel();
+            await channel.assertExchange(EXCHANGES.DEVICE, 'topic', { durable: true });
             await channel.assertExchange(EXCHANGES.MAINTENANCE, 'topic', { durable: true });
             await channel.assertExchange(EXCHANGES.INVENTORY, 'topic', { durable: true });
             this.channel = channel;
@@ -47,7 +48,11 @@ export class MessageBroker {
             return false;
         }
 
-        const exchange = event.type.startsWith('maintenance') ? EXCHANGES.MAINTENANCE : EXCHANGES.INVENTORY;
+        const exchange = event.type.startsWith('device')
+            ? EXCHANGES.DEVICE
+            : event.type.startsWith('maintenance')
+                ? EXCHANGES.MAINTENANCE
+                : EXCHANGES.INVENTORY;
         const routingKey = event.type;
         const payload = Buffer.from(JSON.stringify(event));
 

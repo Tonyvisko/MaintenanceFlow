@@ -36,18 +36,26 @@ export class NotificationService {
     }
 
     static async consumeMaintenanceEvent(event: AppEvent): Promise<void> {
+        console.log('[NotificationService] consumeMaintenanceEvent:', event.type);
+        // Only act as a consumer -- do not publish events
         if (event.type === 'maintenance.request.created') {
             await EventConsumerService.handleMaintenanceCreated(event as MaintenanceRequestCreatedEvent);
+            console.log('[NotificationService] handled maintenance.request.created');
             return;
         }
 
         if (event.type === 'maintenance.request.updated') {
             await EventConsumerService.handleMaintenanceUpdated(event as MaintenanceRequestUpdatedEvent);
+            console.log('[NotificationService] handled maintenance.request.updated');
             return;
         }
 
         if (event.type === 'maintenance.request.completed') {
             await EventConsumerService.handleMaintenanceCompleted(event as MaintenanceRequestCompletedEvent);
+            console.log('[NotificationService] handled maintenance.request.completed');
+            return;
         }
+
+        console.warn('[NotificationService] received unsupported event type', event.type);
     }
 }

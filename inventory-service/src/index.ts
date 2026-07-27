@@ -23,7 +23,7 @@ app.get('/health', (req, res) => {
     res.status(200).json({ status: 'healthy', service: 'Inventory Service', timestamp: new Date().toISOString() });
 });
 
-app.use('/api/inventory', inventoryRoutes);
+app.use(['/inventory', '/api/inventory'], inventoryRoutes);
 
 app.use(notFoundHandler);
 app.use(errorHandler);
