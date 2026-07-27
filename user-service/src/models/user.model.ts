@@ -12,14 +12,12 @@ export interface IUser {
     department?: string;
     phone?: string;
     avatar?: string;
-    activationToken?: string;
-    activationTokenExpiresAt?: Date | null;
     emailVerified?: boolean;
     createdAt: Date;
     updatedAt: Date;
 }
 
-export interface IUserResponse extends Omit<IUser, 'password' | 'activationToken' | 'activationTokenExpiresAt'> { }
+export interface IUserResponse extends Omit<IUser, 'password'> { }
 
 export interface ILoginRequest {
     email: string;
@@ -31,16 +29,11 @@ export interface IRegisterRequest {
     password?: string;
     username: string;
     fullName: string;
+    birthdate: string;
     department?: string;
     role?: 'ADMIN' | 'MANAGER' | 'MAINTENANCE_STAFF' | 'USER';
     permissions?: string[];
     isAdminCreated?: boolean;
-}
-
-export interface IActivateAccountRequest {
-    token: string;
-    password: string;
-    confirmPassword?: string;
 }
 
 export interface IUserUpdateRequest {

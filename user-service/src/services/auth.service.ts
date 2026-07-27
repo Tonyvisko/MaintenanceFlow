@@ -1,13 +1,13 @@
 // Authentication Service - Business Logic
 
 import jwt, { SignOptions } from 'jsonwebtoken';
-import crypto from 'crypto';
-import { IUser, ILoginRequest, IRegisterRequest, IActivateAccountRequest, IJWTPayload, IUserResponse } from '../models/user.model';
+import { IUser, ILoginRequest, IRegisterRequest, IJWTPayload, IUserResponse } from '../models/user.model';
 import { ApiError } from '../utils/errors';
-import { comparePassword, hashPassword, validateEmail, validatePassword } from '../utils/helpers';
+import { comparePassword, hashPassword, validateEmail, validatePassword, validateBirthdate, generateDefaultPassword } from '../utils/helpers';
 import { config } from '../config/environment';
 import { UserRepository } from '../repositories/user.repository';
-import { AccountNotificationService } from './account-notification.service';
+import { MessageBroker } from '../../../shared/message-broker/broker';
+import { UserCreatedEvent } from '../../../shared/message-broker/events';
 
 /**
  * Initialize auth service: ensure default admin exists in DB
@@ -24,24 +24,24 @@ export const initializeAuthService = async () => {
             password: hashed,
             role: 'ADMIN',
             permissions: [
-                'user.create', 
-                'user.read', 
-                'user.update', 
-                'user.delete', 
-                'device.create', 
-                'device.read', 
-                'device.update', 
-                'device.delete', 
-                'maintenance.create', 
-                'maintenance.read', 
-                'maintenance.update', 
-                'maintenance.delete', 
-                'inventory.create', 
-                'inventory.read', 
-                'inventory.update', 
-                'inventory.delete', 
-                'report.read', 
-                'notification.read', 
+                'user.create',
+                'user.read',
+                'user.update',
+                'user.delete',
+                'device.create',
+                'device.read',
+                'device.update',
+                'device.delete',
+                'maintenance.create',
+                'maintenance.read',
+                'maintenance.update',
+                'maintenance.delete',
+                'inventory.create',
+                'inventory.read',
+                'inventory.update',
+                'inventory.delete',
+                'report.read',
+                'notification.read',
                 'ai.access'
             ],
             department: 'IT',
@@ -69,12 +69,16 @@ export class AuthService {
     }
 
     static async register(req: IRegisterRequest): Promise<IUserResponse> {
-        if (!req.email || !req.username || !req.fullName) {
+        if (!req.email || !req.username || !req.fullName || !req.birthdate) {
             throw new ApiError(400, 'BAD_REQUEST', 'Missing required fields');
         }
 
         if (!validateEmail(req.email)) {
             throw new ApiError(400, 'BAD_REQUEST', 'Invalid email format');
+        }
+
+        if (!validateBirthdate(req.birthdate)) {
+            throw new ApiError(400, 'BAD_REQUEST', 'Invalid birthdate format');
         }
 
         const existingEmail = await UserRepository.findByEmail(req.email);
@@ -83,10 +87,8 @@ export class AuthService {
         const existingUsername = await UserRepository.findByUsername(req.username);
         if (existingUsername) throw new ApiError(409, 'CONFLICT', 'Username already taken');
 
-        const requiresActivation = !req.password;
-        const activationToken = requiresActivation ? crypto.randomBytes(32).toString('hex') : undefined;
-        const activationTokenExpiresAt = requiresActivation ? new Date(Date.now() + 24 * 60 * 60 * 1000) : null;
-        const hashedPassword = req.password ? await hashPassword(req.password) : '';
+        const generatedPassword = generateDefaultPassword(req.fullName, req.birthdate);
+        const hashedPassword = await hashPassword(generatedPassword);
 
         const created = await UserRepository.create({
             email: req.email,
@@ -96,30 +98,29 @@ export class AuthService {
             role: req.role || 'USER',
             permissions: req.permissions || this.getDefaultPermissions(req.role || 'USER'),
             department: req.department || 'General',
-            activationToken,
-            activationTokenExpiresAt,
-        } as any);
+        });
 
-        if (requiresActivation) {
-            const activationLink = `${process.env.APP_BASE_URL || 'http://localhost:3001'}/auth/activate?token=${activationToken}`;
-            await AccountNotificationService.sendAccountInvitation({
-                email: created.email,
-                fullName: created.fullName,
-                activationLink,
-            });
-            await AccountNotificationService.publishUserEvent('user.invitation.created', {
-                eventType: 'user.invitation.created',
+        const createdEvent: UserCreatedEvent = {
+            type: 'user.created',
+            data: {
                 userId: created.id,
                 email: created.email,
                 fullName: created.fullName,
                 role: created.role,
                 status: created.status,
-                activationLink,
-                timestamp: new Date().toISOString(),
-            });
+                password: generatedPassword,
+                department: created.department || '',
+                createdAt: created.createdAt.toISOString(),
+            },
+        };
+
+        try {
+            await MessageBroker.publish(createdEvent);
+        } catch (error) {
+            console.warn('[AuthService] failed to publish user.created event', (error as Error).message);
         }
 
-        const { password, activationToken: _, activationTokenExpiresAt: __, ...userResponse } = created as any;
+        const { password, ...userResponse } = created as any;
         return userResponse as IUserResponse;
     }
 
@@ -141,37 +142,6 @@ export class AuthService {
         return { token, user: userResponse as IUserResponse };
     }
 
-    static async activateAccount(token: string, password?: string, confirmPassword?: string): Promise<IUserResponse> {
-        if (!token) throw new ApiError(400, 'BAD_REQUEST', 'Activation token required');
-        if (!password || !confirmPassword) throw new ApiError(400, 'BAD_REQUEST', 'Password and confirm password are required');
-        if (password !== confirmPassword) throw new ApiError(400, 'BAD_REQUEST', 'Passwords do not match');
-        if (!validatePassword(password)) throw new ApiError(400, 'BAD_REQUEST', 'Password must be at least 6 characters');
-
-        const user = await UserRepository.findByActivationToken(token);
-        if (!user) throw new ApiError(404, 'NOT_FOUND', 'Invalid activation token');
-        if (!user.activationTokenExpiresAt || new Date() > user.activationTokenExpiresAt) throw new ApiError(401, 'TOKEN_EXPIRED', 'Activation link has expired');
-
-        const hashed = await hashPassword(password);
-        const updated = await UserRepository.update(user.id, { password: hashed, status: 'ACTIVE', emailVerified: true, activationToken: null, activationTokenExpiresAt: null } as any);
-        await AccountNotificationService.publishUserEvent('user.account.activated', {
-            eventType: 'user.account.activated',
-            userId: updated.id,
-            email: updated.email,
-            fullName: updated.fullName,
-            role: updated.role,
-            status: updated.status,
-            timestamp: new Date().toISOString(),
-        });
-        const { password: _, activationToken: __, activationTokenExpiresAt: ___, ...userResponse } = updated as any;
-        return userResponse as IUserResponse;
-    }
-
-    static async getActivationInfo(token: string): Promise<{ email: string }> {
-        const user = await UserRepository.findByActivationToken(token);
-        if (!user) throw new ApiError(404, 'NOT_FOUND', 'Invalid activation token');
-        if (!user.activationTokenExpiresAt || new Date() > user.activationTokenExpiresAt) throw new ApiError(401, 'TOKEN_EXPIRED', 'Activation link has expired');
-        return { email: user.email };
-    }
 
     static refreshToken(token: string): string {
         try {

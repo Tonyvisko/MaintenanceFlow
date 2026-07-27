@@ -4,7 +4,7 @@ import { INotification, INotificationCreateRequest } from '../models/notificatio
 import { ApiError } from '../utils/errors';
 import { NotificationRepository } from '../repositories/notification.repository';
 import { EventConsumerService } from './eventConsumer.service';
-import { AppEvent, MaintenanceRequestCreatedEvent, MaintenanceRequestUpdatedEvent, MaintenanceRequestCompletedEvent } from '../../../shared/message-broker/events';
+import { AppEvent, MaintenanceRequestCreatedEvent, MaintenanceRequestUpdatedEvent, MaintenanceRequestCompletedEvent, UserCreatedEvent } from '../../../shared/message-broker/events';
 
 export class NotificationService {
     static async createNotification(req: INotificationCreateRequest): Promise<INotification> {
@@ -53,6 +53,12 @@ export class NotificationService {
         if (event.type === 'maintenance.request.completed') {
             await EventConsumerService.handleMaintenanceCompleted(event as MaintenanceRequestCompletedEvent);
             console.log('[NotificationService] handled maintenance.request.completed');
+            return;
+        }
+
+        if (event.type === 'user.created') {
+            await EventConsumerService.handleUserCreated(event as UserCreatedEvent);
+            console.log('[NotificationService] handled user.created');
             return;
         }
 

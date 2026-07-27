@@ -2,7 +2,7 @@ import prisma from '../db/prisma';
 import { IUser, IRegisterRequest } from '../models/user.model';
 
 export const UserRepository = {
-    async create(data: IRegisterRequest & { password: string; activationToken?: string; activationTokenExpiresAt?: Date | null }) {
+    async create(data: Omit<IRegisterRequest, 'birthdate'> & { password: string }) {
         return prisma.user.create({
             data: {
                 email: data.email,
@@ -11,11 +11,9 @@ export const UserRepository = {
                 password: data.password,
                 role: data.role as any,
                 permissions: data.permissions || [],
-                status: data.password ? 'ACTIVE' : 'PENDING_ACTIVATION',
+                status: 'ACTIVE',
                 department: data.department,
-                activationToken: data.activationToken,
-                activationTokenExpiresAt: data.activationTokenExpiresAt,
-                emailVerified: false,
+                emailVerified: true,
             }
         });
     },
@@ -26,10 +24,6 @@ export const UserRepository = {
 
     async findByUsername(username: string) {
         return prisma.user.findUnique({ where: { username } });
-    },
-
-    async findByActivationToken(token: string) {
-        return prisma.user.findFirst({ where: { activationToken: token } });
     },
 
     async findById(id: string) {

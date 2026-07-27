@@ -1,18 +1,27 @@
-FROM node:18-alpine AS builder
+FROM node:18-bookworm AS builder
 WORKDIR /app
-RUN apk add --no-cache openssl
-COPY user-service/package*.json ./
-COPY user-service/tsconfig.json ./
-RUN npm ci
-COPY user-service/src ./src
+COPY package.json package-lock.json* ./
+COPY user-service/package*.json ./user-service/
+COPY user-service/tsconfig.json ./user-service/
+COPY user-service/src ./user-service/src
 COPY shared ./shared
-RUN npm run build
+COPY prisma ./prisma
+RUN apt-get update && apt-get install -y --no-install-recommends python3 make g++ openssl ca-certificates && rm -rf /var/lib/apt/lists/*
+RUN npm install
+RUN npx prisma generate --schema=/app/prisma/schema.prisma
+RUN npm run build --workspace user-service
 
-FROM node:18-alpine
+FROM node:18-bookworm
 WORKDIR /app
-RUN apk add --no-cache curl openssl
-COPY user-service/package*.json ./
-RUN npm ci --only=production
-COPY --from=builder /app/dist ./dist
+RUN apt-get update && apt-get install -y --no-install-recommends curl openssl ca-certificates && rm -rf /var/lib/apt/lists/*
+COPY package.json package-lock.json* ./
+COPY user-service/package*.json ./user-service/
+COPY user-service/tsconfig.json ./user-service/
+COPY user-service/src ./user-service/src
+COPY shared ./shared
+COPY prisma ./prisma
+COPY --from=builder /app/node_modules ./node_modules
+COPY --from=builder /app/user-service/dist ./user-service/dist
+COPY --from=builder /app/shared ./shared
 EXPOSE 3001
-CMD ["node", "dist/index.js"]
+CMD ["node", "./user-service/dist/user-service/src/index.js"]

@@ -11,7 +11,8 @@ export class RabbitMqConsumer {
             [
                 { exchange: EXCHANGES.MAINTENANCE, routingKey: ROUTING_KEYS.MAINTENANCE_CREATED },
                 { exchange: EXCHANGES.MAINTENANCE, routingKey: ROUTING_KEYS.MAINTENANCE_UPDATED },
-                { exchange: EXCHANGES.MAINTENANCE, routingKey: ROUTING_KEYS.MAINTENANCE_COMPLETED }
+                { exchange: EXCHANGES.MAINTENANCE, routingKey: ROUTING_KEYS.MAINTENANCE_COMPLETED },
+                { exchange: EXCHANGES.USER, routingKey: ROUTING_KEYS.USER_CREATED }
             ],
             async (event: AppEvent) => {
                 try {

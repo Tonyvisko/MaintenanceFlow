@@ -31,6 +31,7 @@ export class MessageBroker {
             await channel.assertExchange(EXCHANGES.DEVICE, 'topic', { durable: true });
             await channel.assertExchange(EXCHANGES.MAINTENANCE, 'topic', { durable: true });
             await channel.assertExchange(EXCHANGES.INVENTORY, 'topic', { durable: true });
+            await channel.assertExchange(EXCHANGES.USER, 'topic', { durable: true });
             this.channel = channel;
             console.log('[Broker] connected, exchanges asserted');
             return channel;
@@ -52,7 +53,9 @@ export class MessageBroker {
             ? EXCHANGES.DEVICE
             : event.type.startsWith('maintenance')
                 ? EXCHANGES.MAINTENANCE
-                : EXCHANGES.INVENTORY;
+                : event.type.startsWith('user')
+                    ? EXCHANGES.USER
+                    : EXCHANGES.INVENTORY;
         const routingKey = event.type;
         const payload = Buffer.from(JSON.stringify(event));
 

@@ -1,5 +1,5 @@
 import { NotificationRepository } from '../repositories/notification.repository';
-import { MaintenanceRequestCreatedEvent, MaintenanceRequestUpdatedEvent, MaintenanceRequestCompletedEvent } from '../../../shared/message-broker/events';
+import { MaintenanceRequestCreatedEvent, MaintenanceRequestUpdatedEvent, MaintenanceRequestCompletedEvent, UserCreatedEvent } from '../../../shared/message-broker/events';
 
 export class EventConsumerService {
     static async handleMaintenanceCreated(event: MaintenanceRequestCreatedEvent): Promise<void> {
@@ -36,5 +36,21 @@ export class EventConsumerService {
             relatedId: event.data.requestId
         });
         if (created) console.log('[EventConsumer] notification saved', created.id);
+    }
+
+    static async handleUserCreated(event: UserCreatedEvent): Promise<void> {
+        console.log('[EventConsumer] handleUserCreated', event.data.userId);
+        try {
+            const created = await NotificationRepository.create({
+                userId: event.data.userId,
+                type: 'INFO',
+                title: 'Account created',
+                message: `Your account was created. Temporary password: ${event.data.password}`,
+                relatedId: undefined
+            });
+            if (created) console.log('[EventConsumer] notification saved', created.id);
+        } catch (err) {
+            console.error('[EventConsumer] failed to create notification for user.created', (err as Error).message);
+        }
     }
 }

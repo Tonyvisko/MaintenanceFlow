@@ -8,7 +8,6 @@ import {
     validateRegisterRequest,
     validateLoginRequest,
     validateRefreshTokenRequest,
-    validateActivateRequest,
     validateChangePasswordRequest,
     validateUpdateProfileRequest,
     validateAdminCreateUserRequest,
@@ -36,18 +35,6 @@ router.post('/auth/login', validateLoginRequest, authController.login);
  * Refresh JWT token
  */
 router.post('/auth/refresh', validateRefreshTokenRequest, authController.refreshToken);
-
-/**
- * GET /auth/activate
- * Show activation form for first-time password setup
- */
-router.get('/auth/activate', authController.activateAccountPage);
-
-/**
- * POST /auth/activate
- * Complete account activation and set password
- */
-router.post('/auth/activate', validateActivateRequest, authController.activateAccount);
 
 // ===== Protected Routes (Authentication Required) =====
 

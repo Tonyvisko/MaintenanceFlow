@@ -227,6 +227,7 @@ services:
     environment:
       NODE_ENV: ${NODE_ENV:-development}
       NOTIFICATION_SERVICE_PORT: 3005
+      DATABASE_URL: postgresql://postgres:200904@postgres:5432/maintenanceflow
       JWT_SECRET: ${JWT_SECRET:-maintenanceflow_secret_2026}
       LOG_LEVEL: ${LOG_LEVEL:-info}
       SMTP_HOST: ${SMTP_HOST:-smtp.gmail.com}

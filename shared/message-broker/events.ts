@@ -86,6 +86,20 @@ export interface InventoryLowStockAlertEvent {
     };
 }
 
+export interface UserCreatedEvent {
+    type: 'user.created';
+    data: {
+        userId: string;
+        email: string;
+        fullName: string;
+        role: string;
+        status: string;
+        password: string;
+        department?: string;
+        createdAt: string;
+    };
+}
+
 export type DeviceEvent =
     | DeviceLifecycleCreatedEvent
     | DeviceLifecycleUpdatedEvent;
@@ -101,4 +115,6 @@ export type InventoryEvent =
     | InventoryStockFailedEvent
     | InventoryLowStockAlertEvent;
 
-export type AppEvent = DeviceEvent | MaintenanceEvent | InventoryEvent;
+export type UserEvent = UserCreatedEvent;
+
+export type AppEvent = DeviceEvent | MaintenanceEvent | InventoryEvent | UserEvent;

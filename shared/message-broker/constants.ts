@@ -3,14 +3,16 @@ export const BROKER_URL = process.env.RABBITMQ_URL || 'amqp://guest:guest@rabbit
 export const EXCHANGES = {
     DEVICE: 'device.exchange',
     MAINTENANCE: 'maintenance.exchange',
-    INVENTORY: 'inventory.exchange'
+    INVENTORY: 'inventory.exchange',
+    USER: 'user.exchange'
 };
 
 export const QUEUES = {
     DEVICE: 'device.queue',
     NOTIFICATION: 'notification.queue',
     INVENTORY: 'inventory.queue',
-    REPORT: 'report.queue'
+    REPORT: 'report.queue',
+    USER: 'user.queue'
 };
 
 export const ROUTING_KEYS = {
@@ -22,5 +24,6 @@ export const ROUTING_KEYS = {
     INVENTORY_STOCK_RESERVE: 'inventory.stock.reserve',
     INVENTORY_STOCK_RESERVED: 'inventory.stock.reserved',
     INVENTORY_STOCK_FAILED: 'inventory.stock.failed',
-    INVENTORY_LOW_STOCK_ALERT: 'inventory.low.stock.alert'
+    INVENTORY_LOW_STOCK_ALERT: 'inventory.low.stock.alert',
+    USER_CREATED: 'user.created'
 } as const;
