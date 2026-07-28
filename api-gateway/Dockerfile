@@ -6,18 +6,20 @@ FROM node:18-alpine AS builder
 WORKDIR /app
 
 # Copy package files
-COPY api-gateway/package*.json ./
-COPY api-gateway/tsconfig.json ./
+COPY package*.json ./
+COPY api-gateway/package*.json ./api-gateway/
+COPY api-gateway/tsconfig.json ./api-gateway/
 
-# Install dependencies for the gateway package
-RUN npm ci
+# Install dependencies for the gateway package from the monorepo root
+RUN npm install --workspace api-gateway --include-workspace-root
 
 # Copy source code
-COPY api-gateway/src ./src
+COPY api-gateway/src ./api-gateway/src
 COPY shared ./shared
+COPY shared ./api-gateway/shared
 
 # Build TypeScript from the gateway package directory
-RUN npm run build
+RUN cd /app/api-gateway && npm run build
 
 # Stage 2: Runtime
 FROM node:18-alpine
@@ -29,12 +31,15 @@ RUN apk add --no-cache curl
 
 # Copy package files
 COPY package*.json ./
+COPY api-gateway/package*.json ./api-gateway/
 
-# Install only production dependencies
-RUN npm ci --only=production
+# Install only production dependencies from the monorepo root
+RUN npm install --workspace api-gateway --include-workspace-root --omit=dev
 
 # Copy built application from builder
-COPY --from=builder /app/dist ./dist
+COPY --from=builder /app/api-gateway/dist ./api-gateway/dist
+COPY --from=builder /app/shared ./shared
+COPY --from=builder /app/api-gateway/shared ./api-gateway/shared
 
 # Health check
 HEALTHCHECK --interval=30s --timeout=3s --start-period=40s --retries=3 \
@@ -44,4 +49,4 @@ HEALTHCHECK --interval=30s --timeout=3s --start-period=40s --retries=3 \
 EXPOSE 3000
 
 # Start application
-CMD ["node", "dist/api-gateway/src/index.js"]
+CMD ["node", "/app/api-gateway/dist/api-gateway/src/index.js"]

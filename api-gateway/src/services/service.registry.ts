@@ -89,6 +89,21 @@ export class ServiceClient {
                     data: error.response.data,
                 };
             }
+
+            // Map network / DNS / connection errors to 503 Service Unavailable
+            const code = error.code || (error.cause && error.cause.code);
+            if (code === 'ENOTFOUND' || code === 'ECONNREFUSED' || code === 'EAI_AGAIN') {
+                throw {
+                    status: 503,
+                    data: {
+                        success: false,
+                        status: 503,
+                        error: 'SERVICE_UNAVAILABLE',
+                        message: `Service ${serviceName} is unavailable: ${error.message}`,
+                    },
+                };
+            }
+
             throw error;
         }
     }

@@ -15,7 +15,8 @@
         "moduleResolution": "node16"
     },
     "include": [
-        "src/**/*"
+        "src/**/*",
+        "../shared/**/*"
     ],
     "exclude": [
         "node_modules",

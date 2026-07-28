@@ -142,10 +142,13 @@ services:
     environment:
       NODE_ENV: ${NODE_ENV:-development}
       DEVICE_SERVICE_PORT: 3002
+      DATABASE_URL: postgresql://${DB_USER:-postgres}:${DB_PASSWORD:-200904}@postgres:5432/${DB_NAME:-maintenanceflow}
       JWT_SECRET: ${JWT_SECRET:-maintenanceflow_secret_2026}
       LOG_LEVEL: ${LOG_LEVEL:-info}
     depends_on:
       postgres:
+        condition: service_healthy
+      rabbitmq:
         condition: service_healthy
       db-init:
         condition: service_completed_successfully
@@ -287,10 +290,13 @@ services:
     environment:
       NODE_ENV: ${NODE_ENV:-development}
       REPORT_SERVICE_PORT: 3007
+      DATABASE_URL: postgresql://${DB_USER:-postgres}:${DB_PASSWORD:-200904}@postgres:5432/${DB_NAME:-maintenanceflow}
       JWT_SECRET: ${JWT_SECRET:-maintenanceflow_secret_2026}
       LOG_LEVEL: ${LOG_LEVEL:-info}
     depends_on:
       postgres:
+        condition: service_healthy
+      rabbitmq:
         condition: service_healthy
       db-init:
         condition: service_completed_successfully
