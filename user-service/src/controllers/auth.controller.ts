@@ -1,12 +1,12 @@
 // Authentication Controller - HTTP Request Handlers
 
 import { Request, Response, NextFunction } from 'express';
-import { AuthService, initializeAuthService } from '../services/auth.service';
+import { AuthService } from '../services/auth.service';
 import { SuccessResponse, ApiError } from '../utils/errors';
 
-// Initialize auth service
+// No default seed/init data is created from code; startup stays side-effect free.
 export const initAuth = async () => {
-    await initializeAuthService();
+    return Promise.resolve();
 };
 
 /**
@@ -15,7 +15,13 @@ export const initAuth = async () => {
  */
 export const register = async (req: Request, res: Response, next: NextFunction) => {
     try {
-        const user = await AuthService.register(req.body);
+        const payload = req.body as any;
+        const user = await AuthService.register({
+            ...payload,
+            fullname: payload.fullName ?? payload.fullname,
+            dob: payload.birthdate ?? payload.dob,
+            phone: payload.phone,
+        });
         res.status(201).json(SuccessResponse(user, 'User registered successfully', 201));
     } catch (error) {
         next(error);

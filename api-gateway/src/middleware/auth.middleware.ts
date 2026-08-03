@@ -34,7 +34,7 @@ export const verifyJWT = (req: Request, res: Response, next: NextFunction) => {
         const token = authHeader.substring(7); // Remove 'Bearer ' prefix
         const decoded = jwt.verify(
             token,
-            process.env.JWT_SECRET || 'your_secret_key'
+            process.env.JWT_SECRET || 'your-secret-key'
         ) as IJWTPayload;
 
         req.user = decoded;
@@ -117,8 +117,18 @@ export const checkPermission = (permission: string) => {
             } as IApiResponse<null>);
         }
 
-        // In production, fetch permissions from database based on role
-        // For now, using role-based check
+        // Check permissions array on JWT payload
+        const perms = req.user.permissions || [];
+        if (!Array.isArray(perms) || !perms.includes(permission)) {
+            return res.status(HTTP_STATUS.FORBIDDEN).json({
+                success: false,
+                status: HTTP_STATUS.FORBIDDEN,
+                message: 'Insufficient permissions',
+                error: ERROR_CODES.FORBIDDEN,
+                timestamp: new Date(),
+            } as IApiResponse<null>);
+        }
+
         next();
     };
 };
@@ -135,7 +145,7 @@ export const optionalJWT = (req: Request, res: Response, next: NextFunction) => 
             const token = authHeader.substring(7);
             const decoded = jwt.verify(
                 token,
-                process.env.JWT_SECRET || 'your_secret_key'
+                process.env.JWT_SECRET || 'your-secret-key'
             ) as IJWTPayload;
 
             req.user = decoded;

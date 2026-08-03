@@ -77,7 +77,8 @@ export const checkRole = (...allowedRoles: string[]) => {
             return next(new ApiError(401, 'UNAUTHORIZED', 'Authentication required'));
         }
 
-        if (!allowedRoles.includes(req.user.role)) {
+        const userRole = req.user.role?.toUpperCase();
+        if (!allowedRoles.map((role) => role.toUpperCase()).includes(userRole)) {
             return next(new ApiError(403, 'FORBIDDEN', 'Insufficient permissions'));
         }
 

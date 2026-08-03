@@ -4,6 +4,7 @@ import { Router } from 'express';
 import { verifyJWT, checkRole } from '../middleware/auth.middleware';
 import * as authController from '../controllers/auth.controller';
 import * as userController from '../controllers/user.controller';
+import * as groupController from '../controllers/group.controller';
 import {
     validateRegisterRequest,
     validateLoginRequest,
@@ -87,5 +88,11 @@ router.put('/users/:id', verifyJWT, checkRole('ADMIN'), validateUpdateUserReques
  * Delete user
  */
 router.delete('/users/:id', verifyJWT, checkRole('ADMIN'), userController.deleteUser);
+
+/**
+ * Group Routes
+ */
+router.get('/groups/:id', verifyJWT, checkRole('ADMIN'), groupController.getGroupById);
+router.get('/users/:id/groups', verifyJWT, checkRole('ADMIN'), groupController.getUserGroups);
 
 export default router;

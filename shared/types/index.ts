@@ -86,6 +86,27 @@ export interface IJWTPayload {
     username: string;
     iat?: number;
     exp?: number;
+    permissions?: string[];
+}
+
+// Group and Permission interfaces (map to Neon schema)
+export interface IGroup {
+    group_id: string;
+    group_name: string;
+}
+
+export interface IPermission {
+    perm_id: string;
+    resource: string;
+    perm_name: string;
+    code: string;
+    descr?: string;
+}
+
+export interface IUserGroup {
+    user_id: string;
+    group_id: string;
+    created_at: Date;
 }
 
 // Device Interface

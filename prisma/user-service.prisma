@@ -1,0 +1,118 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("USER_SERVICE_DATABASE_URL")
+}
+
+model approvals {
+  appr_id     String           @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  approver_id String           @db.Uuid
+  reason      String?
+  entity      String           @db.VarChar(255)
+  entity_id   String           @db.Uuid
+  appr_status appr_status_enum @default(pending)
+  created_at  DateTime         @default(now()) @db.Timestamp(6)
+  employees   employees        @relation(fields: [approver_id], references: [employ_id], onUpdate: NoAction)
+}
+
+model departments {
+  dept_id    String      @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  dept_name  String      @db.VarChar(255)
+  dept_code  String      @unique @db.VarChar(50)
+  created_at DateTime    @default(now()) @db.Timestamp(6)
+  updated_at DateTime    @default(now()) @db.Timestamp(6)
+  employees  employees[]
+}
+
+model employees {
+  employ_id   String      @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  user_id     String      @db.Uuid
+  dept_id     String      @db.Uuid
+  pos_id      String      @db.Uuid
+  start_date  DateTime    @db.Timestamp(6)
+  end_date    DateTime?   @db.Timestamp(6)
+  created_at  DateTime    @default(now()) @db.Timestamp(6)
+  updated_at  DateTime    @default(now()) @db.Timestamp(6)
+  approvals   approvals[]
+  departments departments @relation(fields: [dept_id], references: [dept_id], onUpdate: NoAction)
+  positions   positions   @relation(fields: [pos_id], references: [pos_id], onUpdate: NoAction)
+  users       users       @relation(fields: [user_id], references: [user_id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@index([user_id, dept_id, start_date], map: "idx_employees_user_dept_start")
+}
+
+model group_permissions {
+  group_id    String      @db.Uuid
+  perm_id     String      @db.Uuid
+  created_at  DateTime    @default(now()) @db.Timestamp(6)
+  groups      groups      @relation(fields: [group_id], references: [group_id], onDelete: Cascade, onUpdate: NoAction)
+  permissions permissions @relation(fields: [perm_id], references: [perm_id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@id([group_id, perm_id], map: "pk_group_permissions")
+}
+
+model groups {
+  group_id          String              @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  group_name        String              @unique @db.VarChar(255)
+  group_permissions group_permissions[]
+  user_groups       user_groups[]
+}
+
+model permissions {
+  perm_id           String              @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  resource          String              @db.VarChar(255)
+  perm_name         String              @db.VarChar(255)
+  code              String              @unique @db.VarChar(255)
+  descr             String?
+  group_permissions group_permissions[]
+
+  @@unique([resource, perm_name], map: "uk_resource_perm_name")
+}
+
+model positions {
+  pos_id     String      @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  position   String      @unique @db.VarChar(255)
+  is_unique  Boolean     @default(true)
+  created_at DateTime    @default(now()) @db.Timestamp(6)
+  employees  employees[]
+}
+
+model user_groups {
+  user_id    String   @db.Uuid
+  group_id   String   @db.Uuid
+  created_at DateTime @default(now()) @db.Timestamp(6)
+  groups     groups   @relation(fields: [group_id], references: [group_id], onDelete: Cascade, onUpdate: NoAction)
+  users      users    @relation(fields: [user_id], references: [user_id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@id([user_id, group_id], map: "pk_user_groups")
+}
+
+model users {
+  user_id         String           @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  username        String           @unique @db.VarChar(255)
+  hashed_password String           @db.VarChar(255)
+  fullname        String           @db.VarChar(100)
+  email           String           @unique @db.VarChar(255)
+  phone           String           @unique @db.VarChar(20)
+  user_status     user_status_enum @default(unverified)
+  created_at      DateTime         @default(now()) @db.Timestamp(6)
+  updated_at      DateTime         @default(now()) @db.Timestamp(6)
+  dob             DateTime         @db.Timestamp(6)
+  employees       employees[]
+  user_groups     user_groups[]
+}
+
+enum appr_status_enum {
+  pending
+  approved
+  rejected
+}
+
+enum user_status_enum {
+  unverified
+  active
+  in_active
+}

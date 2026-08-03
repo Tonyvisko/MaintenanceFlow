@@ -37,8 +37,12 @@ export const updateProfile = async (req: Request, res: Response, next: NextFunct
         if (!req.user) {
             throw new ApiError(401, 'UNAUTHORIZED', 'Not authenticated');
         }
-        const { fullName, phone, department } = req.body;
-        const user = await AuthService.updateUser(req.user.id, { fullName, phone, department });
+        const { fullName, phone, department } = req.body as any;
+        const user = await AuthService.updateUser(req.user.id, {
+            fullname: fullName ?? req.body.fullname,
+            phone,
+            department,
+        });
         res.status(200).json(SuccessResponse(user, 'Profile updated', 200));
     } catch (error) {
         next(error);
@@ -126,8 +130,11 @@ export const deleteUser = async (req: Request, res: Response, next: NextFunction
  */
 export const adminCreateUser = async (req: Request, res: Response, next: NextFunction) => {
     try {
+        const payload = req.body as any;
         const createdUser = await AuthService.register({
-            ...req.body,
+            ...payload,
+            fullname: payload.fullName ?? payload.fullname,
+            dob: payload.birthdate ?? payload.dob,
             isAdminCreated: true,
         });
         res.status(201).json(SuccessResponse(createdUser, 'User created by admin', 201));

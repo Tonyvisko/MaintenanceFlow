@@ -6,9 +6,16 @@ import { IRegisterRequest, ILoginRequest, IUserUpdateRequest } from '../models/u
 const allowedRoles = ['ADMIN', 'MANAGER', 'MAINTENANCE_STAFF', 'USER'];
 const allowedStatuses = ['ACTIVE', 'INACTIVE', 'SUSPENDED', 'PENDING_ACTIVATION'];
 
+const getPayload = (req: Request) => req.body as any;
+
+const resolveFullName = (payload: any) => payload.fullName ?? payload.fullname ?? payload.fullname ?? payload.name;
+const resolveBirthdate = (payload: any) => payload.birthdate ?? payload.dob;
+
 export const validateRegisterRequest = (req: Request, res: Response, next: NextFunction) => {
-    const payload = req.body as IRegisterRequest;
-    const { email, username, fullName, birthdate, password, role } = payload;
+    const payload = getPayload(req);
+    const { email, username, password, role } = payload;
+    const fullName = resolveFullName(payload);
+    const birthdate = resolveBirthdate(payload);
 
     if (!email || !username || !fullName || !birthdate) {
         return next(new ApiError(400, 'BAD_REQUEST', 'Email, username, fullName, and birthdate are required'));
@@ -26,7 +33,7 @@ export const validateRegisterRequest = (req: Request, res: Response, next: NextF
         return next(new ApiError(400, 'BAD_REQUEST', 'Invalid birthdate format'));
     }
 
-    if (role && !allowedRoles.includes(role)) {
+    if (role && !allowedRoles.includes(String(role).toUpperCase())) {
         return next(new ApiError(400, 'BAD_REQUEST', `Role must be one of: ${allowedRoles.join(', ')}`));
     }
 
@@ -68,8 +75,9 @@ export const validateChangePasswordRequest = (req: Request, res: Response, next:
 };
 
 export const validateUpdateProfileRequest = (req: Request, res: Response, next: NextFunction) => {
-    const payload = req.body as IUserUpdateRequest;
-    const { fullName, phone, department } = payload;
+    const payload = getPayload(req);
+    const fullName = payload.fullName ?? payload.fullname;
+    const { phone, department } = payload;
 
     if (fullName !== undefined && typeof fullName !== 'string') {
         return next(new ApiError(400, 'BAD_REQUEST', 'fullName must be a string'));
@@ -85,8 +93,10 @@ export const validateUpdateProfileRequest = (req: Request, res: Response, next: 
 };
 
 export const validateAdminCreateUserRequest = (req: Request, res: Response, next: NextFunction) => {
-    const payload = req.body as IRegisterRequest;
-    const { email, username, fullName, birthdate, password, role } = payload;
+    const payload = getPayload(req);
+    const { email, username, password, role } = payload;
+    const fullName = resolveFullName(payload);
+    const birthdate = resolveBirthdate(payload);
 
     if (!email || !username || !fullName || !birthdate) {
         return next(new ApiError(400, 'BAD_REQUEST', 'Email, username, fullName, and birthdate are required'));
@@ -104,7 +114,7 @@ export const validateAdminCreateUserRequest = (req: Request, res: Response, next
         return next(new ApiError(400, 'BAD_REQUEST', 'Invalid birthdate format'));
     }
 
-    if (role && !allowedRoles.includes(role)) {
+    if (role && !allowedRoles.includes(String(role).toUpperCase())) {
         return next(new ApiError(400, 'BAD_REQUEST', `Role must be one of: ${allowedRoles.join(', ')}`));
     }
 
@@ -112,13 +122,14 @@ export const validateAdminCreateUserRequest = (req: Request, res: Response, next
 };
 
 export const validateUpdateUserRequest = (req: Request, res: Response, next: NextFunction) => {
-    const payload = req.body as IUserUpdateRequest;
-    const { fullName, phone, department, role, status } = payload;
+    const payload = getPayload(req);
+    const fullName = payload.fullName ?? payload.fullname;
+    const { phone, department, role, status } = payload;
 
-    if (role !== undefined && !allowedRoles.includes(role)) {
+    if (role !== undefined && !allowedRoles.includes(String(role).toUpperCase())) {
         return next(new ApiError(400, 'BAD_REQUEST', `Role must be one of: ${allowedRoles.join(', ')}`));
     }
-    if (status !== undefined && !allowedStatuses.includes(status)) {
+    if (status !== undefined && !allowedStatuses.includes(String(status).toUpperCase())) {
         return next(new ApiError(400, 'BAD_REQUEST', `Status must be one of: ${allowedStatuses.join(', ')}`));
     }
     if (fullName !== undefined && typeof fullName !== 'string') {

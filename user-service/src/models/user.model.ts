@@ -1,23 +1,35 @@
 // User Model & Data Structure
 
-export interface IUser {
-    id: string;
-    email: string;
+export interface IUserRecord {
+    user_id: string;
     username: string;
-    fullName: string;
-    password: string; // hashed
-    role: 'ADMIN' | 'MANAGER' | 'MAINTENANCE_STAFF' | 'USER';
-    permissions: string[];
-    status: 'ACTIVE' | 'INACTIVE' | 'SUSPENDED' | 'PENDING_ACTIVATION';
-    department?: string;
-    phone?: string;
-    avatar?: string;
-    emailVerified?: boolean;
-    createdAt: Date;
-    updatedAt: Date;
+    hashed_password: string;
+    fullname: string;
+    email: string;
+    phone?: string | null;
+    user_status: string;
+    created_at: Date;
+    updated_at: Date;
+    dob?: Date | null;
 }
 
-export interface IUserResponse extends Omit<IUser, 'password'> { }
+export interface IUser extends IUserRecord {
+    role?: 'ADMIN' | 'MANAGER' | 'MAINTENANCE_STAFF' | 'USER';
+    permissions?: string[];
+}
+
+export interface IUserResponse {
+    user_id: string;
+    username: string;
+    fullname: string;
+    email: string;
+    phone?: string | null;
+    user_status: string;
+    created_at: Date;
+    updated_at: Date;
+    role?: string;
+    permissions?: string[];
+}
 
 export interface ILoginRequest {
     email: string;
@@ -28,20 +40,19 @@ export interface IRegisterRequest {
     email: string;
     password?: string;
     username: string;
-    fullName: string;
-    birthdate: string;
-    department?: string;
+    fullname: string;
+    phone?: string;
+    dob?: string | Date;
     role?: 'ADMIN' | 'MANAGER' | 'MAINTENANCE_STAFF' | 'USER';
     permissions?: string[];
     isAdminCreated?: boolean;
 }
 
 export interface IUserUpdateRequest {
-    fullName?: string;
+    fullname?: string;
     phone?: string;
-    department?: string;
-    role?: string;
-    status?: string;
+    user_status?: string;
+    hashed_password?: string;
 }
 
 export interface IJWTPayload {
